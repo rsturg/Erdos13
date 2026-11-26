@@ -1,0 +1,1333 @@
+\documentclass[11pt,reqno,letterpaper]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{mathtools,amssymb,booktabs,longtable,microtype}
+\usepackage{newtxtext,newtxmath}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.00in,bottom=1.00in]{geometry}
+\usepackage[hidelinks,pdfauthor={Riley Sturgill},pdftitle={Erdős Problem 13},pdfsubject={Sets with no member dividing a sum of larger members}]{hyperref}
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{1.2em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{problem}[theorem]{Problem}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\card}[1]{\lvert#1\rvert}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\title[Erd\H os Problem 13]{Erd\H os Problem 13\\
+Sums of strictly larger elements}
+\author{Riley Sturgill}
+\email{rileysturgill1@gmail.com}
+\date{November 21, 2026}
+\subjclass[2020]{Primary 11B75. Secondary 05D05, 11B13, 68V15}
+\keywords{Erd\H os Problem 13, restricted sums, primitive sets, Kneser's theorem, Lean}
+\begin{document}
+\begin{abstract}
+Let $F_r(N)$ denote the largest cardinality of a subset of $\{1,\dots,N\}$ in which no element divides a sum of $r$ strictly larger elements, counted with repetition. We prove $F_r(N)\le N/(r+1)+O_r(1)$ for every fixed $r$. For $r\ge4$ the exact value is $\lceil N/(r+1)\rceil$ once $N$ is sufficiently large. At three summands we study sets maximizing $4|A|-N$. After removing elements that admit shorter sums, we locate the first nonmultiple of three and the first odd nonmultiple of three. The occupied residues at these two elements satisfy separate counting inequalities. Intersecting their physical intervals at a common scale gives a contradiction throughout the permitted range of their ratio. The finite inequalities and the comparison with DeepMind's general formulation of Erd\H os Problem 13 are verified in one Lean file.
+\end{abstract}
+\maketitle
+
+\section{The extremal question}
+For $N\ge0$ write $[N]=\{1,\ldots,N\}$. Call a set $A\subseteq[N]$ \emph{$r$-admissible} if
+\begin{equation}\label{eq:def}
+ a\in A,\quad b_1,\ldots,b_r\in A,\quad a<b_i\quad(1\le i\le r)
+ \quad\Longrightarrow\quad a\nmid b_1+\cdots+b_r.
+\end{equation}
+At $r=0$ the inequalities on the $b_i$ are vacuous and the sum is zero. At positive $r$ the tuple may have equal entries. Denote the maximum cardinality of an $r$-admissible subset of $[N]$ by $F_r(N)$.
+
+\begin{problem}[Erd\H os Problem 13, general variant]\label{prob:general}
+Does every fixed $r\in\N$ admit a constant $C_r\in\R$ such that, for every $N\in\N$,
+\begin{equation}\label{eq:target}
+ F_r(N)\le \frac{N}{r+1}+C_r\,?
+\end{equation}
+\end{problem}
+
+\begin{theorem}\label{thm:all}
+For every $r\in\N$ there exists $C_r\in\R$ such that $F_r(N)\le N/(r+1)+C_r$ for every $N\in\N$.
+\end{theorem}
+
+\begin{theorem}\label{thm:mainlarge}
+For every fixed $r\ge4$, there exists $N_0(r)$ such that $F_r(N)=\lceil N/(r+1)\rceil$ for all $N\ge N_0(r)$.
+\end{theorem}
+The four-summand argument is in Section~\ref{sec:dispersed}. Section~\ref{sec:large} treats every $r\ge5$. With the known small arities, Theorem~\ref{thm:mainlarge} makes Problem~\ref{prob:general} equivalent to its three-summand instance. We complete the three-summand argument by comparing two selected divisors in Section~\ref{sec:dispersed}.
+
+We use the quantifiers in the Formal Conjectures statement \cite{deepmind}. Erd\H os also discussed a version that excludes sums of $r$ or fewer terms \cite[\S8]{erdos}. The two admissibility conditions already differ at $r=3$. The set $\{5,6,9\}$ is $3$-admissible, yet $5\mid6+9$. Theorem~\ref{thm:removal} explains why one can pass between the two hypotheses at the cost of deleting $o(N)$ elements. In 1992 Erd\H os asked for the bound $N/r+O(1)$ when sums of at most $r$ larger terms are excluded, then asked the same question for exactly $r$ terms \cite[\S4, p.~42]{erdos92}. Under the convention allowing repetition, \eqref{eq:target} implies the printed bound for every positive $r$.
+
+For positive $r$ the interval
+\[
+ T_r(N)=\bigl(\floor{rN/(r+1)},N\bigr]\cap\Z
+\]
+has cardinality $\lceil N/(r+1)\rceil$ and is $r$-admissible. At $a\in T_r(N)$ a sum of $r$ strictly larger members lies strictly between $ra$ and $(r+1)a$. For $1\le j\le r$ we have $j/(j+1)\le r/(r+1)$, hence $T_r(N)\subseteq T_j(N)$. No member of $T_r(N)$ therefore divides a sum of between one and $r$ strictly larger members. Every set with this stronger property is $r$-admissible, so it also satisfies \eqref{eq:target}. For fixed $r\ge4$ the same interval shows that its eventual extremal size is again $\lceil N/(r+1)\rceil$.
+
+The first ingredient in the large-arity proof is a matching upper bound in a neighborhood of this interval.
+
+\begin{theorem}\label{thm:main}
+Let $r\ge2$, let $A$ be a nonempty $r$-admissible set of positive integers, and put $M=\max A$, $K=\lceil M/(r+1)\rceil$, and $h=|T_r(M)\setminus A|$. If
+\begin{equation}\label{eq:threshold}
+ (r+1)r^2(2h+1)\le K,
+\end{equation}
+then $|A|\le K$.
+\end{theorem}
+
+In particular, along any sequence with $r$ fixed, $M\to\infty$ and $h=o(M)$, the exact integer upper bound holds eventually. The conclusion allows selected elements below the interval. Section~\ref{sec:round} identifies which missing element each such choice forces.
+
+\section{Small arities and divisibility chains}
+When $r=0$, every $a$ divides the empty sum. Thus $F_0(N)=0$. For any $r\ge1$, two selected elements $a<b$ cannot satisfy $a\mid b$, since $r$ copies of $b$ would have sum divisible by $a$. Each chain $m,2m,4m,\ldots$ for a fixed odd $m$ therefore contains at most one selected element. There are $\lceil N/2\rceil$ possible odd parts, so $F_r(N)\le\lceil N/2\rceil$. The upper half attains this bound for $r=1$.
+
+For $r=2$, Bedert's Theorem~2 gives $F_2(N)=\lceil N/3\rceil$ for all sufficiently large $N$ \cite{bedert}. In particular, \eqref{eq:target} holds for $r=2$. If $n\mid r$ with $n,r>0$, repeating each member of an $n$-tuple $r/n$ times gives
+\[
+ A\text{ is }r\text{-admissible}\quad\Longrightarrow\quad A\text{ is }n\text{-admissible}.
+\]
+Bedert's constant consequently bounds every even arity by $F_r(N)\le N/3+C_2$. The coefficient required in \eqref{eq:target} still depends on $r$.
+
+\section{Covering a central interval of sums}\label{sec:round}
+Set $k=r-1$, $L=M-K$ and $H=(L,M]\setminus A$, with all intervals in this section understood as integer intervals. Thus $h=|H|$. A family of representations with two distinct coordinate functions suffices.
+
+\begin{lemma}\label{lem:cover}
+Suppose that $0\le v\le k$ and that an integer $u$ satisfies
+\[
+ L+2kh<u,\qquad u+2h\le M,\qquad u+v\le M.
+\]
+Then $ru+v=kx+y$ for some $x,y\in A\cap(L,M]$.
+\end{lemma}
+\begin{proof}
+For $0\le t\le2h$ put $x_t=u+t$ and $y_t=u+v-kt$. Both lie in $(L,M]$ and $kx_t+y_t=ru+v$. Since $k\ge1$, each of the two coordinate functions is injective. At most $h$ values of $t$ have $x_t\in H$, and at most $h$ have $y_t\in H$. At least one of the $2h+1$ choices survives.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Define
+\[
+ P=L+2kh+1,\qquad U=M-2h-k,\qquad U-P=K-r(2h+1).
+\]
+Hypothesis \eqref{eq:threshold} gives $U\ge P$. If $rP\le s\le rU$, write $s=ru+v$, $0\le v<r$. Then $P\le u\le U$, and Lemma~\ref{lem:cover} gives $s=kx+y$ with $x,y\in A\cap(L,M]$.
+
+Take $a\in A$ with $a\le L$. The first multiple of $a$ strictly above $rP$ lies in $(rP,rP+a]$. If $rU\ge rP+a$, this multiple is an $r$-term sum above $a$, contradicting admissibility. Thus $r(U-P)<a$. Moreover $M\le(r+1)K$, and hence
+\begin{align*}
+ (r+1)r(U-P)-(L+kM)
+ &= (r+1)rK-rM+K-(r+1)r^2(2h+1)\\
+ &\ge 0 .
+\end{align*}
+Consequently $L+kM<(r+1)a$. The integer
+\begin{equation}\label{eq:injection}
+ w(a)=(r+1)a-kM
+\end{equation}
+is strictly above $L$. It is at most $M$ because $(r+1)a\le(r+1)L\le rM$. If $w(a)$ were selected, one copy of $w(a)$ and $k$ copies of the selected maximum $M$ would sum to $(r+1)a$. All these summands are strictly larger than $a$. Thus $w(a)\in H$. Formula~\eqref{eq:injection} is injective in $a$, so there are at most $h$ selected lower elements. Exactly $K-h$ upper elements are selected, completing the count.
+\end{proof}
+
+\section{Removing roots that admit shorter sums}
+Call $E$ \emph{strong through $r$} if it is $j$-admissible for every $1\le j\le r$. A positive-density family of exceptions to this condition would contain three appropriately spaced roots. We record a proof of this pattern fact that only uses the two-dimensional corners theorem \cite{dillies}.
+
+\begin{lemma}\label{lem:pattern}
+Fix $0<s<Q$ and $\delta>0$. There is a length $L$ such that every subset of an interval of $L$ consecutive integers of density at least $\delta$ contains $a,a+st,a+Qt$ for a positive integer $t$.
+\end{lemma}
+\begin{proof}
+Translate the interval to $[0,L)$. Write $D=Q^2-s^2$ and choose a residue class $c$ modulo $D$ containing a set $F$ of at least $\delta L/D$ members. For $a,b\in F$, put $i=(a-c)/D$, $j=(b-c)/D$ and $C=(s+Q)L$. Use the grid points
+\[
+ (x,y)=(Qi+sj,\ C-si-Qj).
+\]
+They lie in $[0,C]^2$ and satisfy
+\begin{equation}\label{eq:inverse}
+ Qx+sy+c=sC+a,\qquad sx+Qy+b=QC+c .
+\end{equation}
+In particular there are $|F|^2$ distinct points, a positive fraction of the square for all sufficiently large $L$. By the corners theorem the image contains $(x,y),(x+t,y),(x,y+t)$ with $t\ne0$. If $t>0$, the first identity in \eqref{eq:inverse} gives members $a,a+st,a+Qt$ of $F$. If $t<0$, the second identity gives members $b,b+s|t|,b+Q|t|$ of $F$. This proves the claimed orientation.
+\end{proof}
+
+\begin{theorem}\label{thm:removal}
+For fixed $r\ge2$, every $r$-admissible $A\subseteq[N]$ contains a set $E$ strong through $r$ such that $|A\setminus E|=o_r(N)$, uniformly in $A$.
+\end{theorem}
+\begin{proof}
+Fix $1\le j<r$ and a quotient $q>j$. Let a root be an $a\in A$ for which some $j$ larger selected members have sum $qa$. Suppose at least $\delta N$ roots occur, for some $\delta>0$, along a sequence $N\to\infty$. At each root choose one witness and sort the positive gaps between its entries and $a$ as $h_1\le\cdots\le h_j$.
+
+Suppose $h_1,\ldots,h_k$ have been fixed on a positive-density family of roots along a subsequence, starting with $k=0$. For $k<j$ put $Q=q+r-j$ and $s=k+r-j$, so $0<s<Q$. Apply Lemma~\ref{lem:pattern} at one quarter of the density lower bound of this family, obtaining a length $L$. If at least half the roots of the family have $h_{k+1}>L$, partition $[N]$ into blocks of length $L$. The last incomplete block costs fewer than $L$ elements. For sufficiently large $N$, some complete block contains $a,a+st,a+Qt$ from these roots.
+
+At the selected root $a+st$ take the following $r$ terms:
+\[
+ \bigl(a+h_i\bigr)_{i>k},\qquad
+ \bigl(a+Qt+h_i\bigr)_{i\le k},\qquad
+ \underbrace{a+Qt,\ldots,a+Qt}_{r-j}.
+\]
+They all belong to $A$. For the first group $st<L<h_{k+1}$, and for the others $Q>s$. Their sum is $qa+(r-j)a+(k+r-j)Qt=Q(a+st)$, an impossibility. It follows that at least half the family has $h_{k+1}\le L$. One value of this gap occurs with positive density on an infinite subsequence. Induction fixes all $j$ gaps, at which point $(q-j)a=\sum_i h_i$ permits only one root. This proves that each fixed $(j,q)$ has $o(N)$ roots uniformly.
+
+For any $\eta>0$, roots with $a<\eta N$ contribute at most $\eta N$ elements. At larger roots the quotient satisfies $q\le r/\eta$, leaving finitely many pairs $(j,q)$. Letting $\eta$ tend to zero gives the assertion upon deleting all exceptional roots. Passing to a subset preserves every exclusion.
+\end{proof}
+The loss in Theorem~\ref{thm:removal} is small compared with $N$. For the bounded additive error in Problem~\ref{prob:general}, the injection of Section~\ref{sec:round} is applied to the original set $A$.
+
+\section{A projection bound at each divisor}
+Let $E$ be strong through $r$, and fix $a\in E$. In the cyclic group $G=\Z/a\Z$ define
+\[
+ C_a=\{b\bmod a:b\in E,\ b>a\}.
+\]
+No nonempty sum of at most $r$ members of $C_a$ can be zero, since each summand lifts to a selected integer above $a$.
+
+\begin{lemma}[Kemperman--Scherk]\label{lem:KS}
+Let $X,Y$ be finite subsets of an abelian group and suppose both contain zero. If $x+y=0$ with $x\in X$, $y\in Y$ forces $x=y=0$, then $|X+Y|\ge |X|+|Y|-1$.
+\end{lemma}
+\begin{proof}
+Let $H$ be the stabilizer of $X+Y$. It is finite since $X+Y$ is finite and nonempty. For each $u\in H\setminus\{0\}$, either $u\notin X$ and so $u\in(X+H)\setminus X$, or $u\in X$ and $-u\in(Y+H)\setminus Y$. Within either of these two sets the assigned holes are distinct. Thus their cardinalities sum to at least $|H|-1$. Kneser's addition theorem gives $|X+Y|\ge |X+H|+|Y+H|-|H|$, as required \cite{devos}.
+\end{proof}
+
+\begin{proposition}\label{prop:residue}
+If $r\ge1$ and $E$ is strong through $r$, then $r|C_a|+1\le a$ at every $a\in E$.
+\end{proposition}
+\begin{proof}
+Put $S=C_a\cup\{0\}$ and $0S=\{0\}$. For $1\le j\le r$, zero has a unique representation in $(j-1)S+S$ as a pair of group elements. Indeed any nonzero entry in a representing string would give a forbidden nonempty sum from $C_a$. Applying Lemma~\ref{lem:KS} successively gives $|jS|\ge1+j|C_a|$. At $j=r$, the ambient group has order $a$.
+\end{proof}
+
+
+The same projection controls the missing portion of an upper interval.
+
+\begin{proposition}\label{prop:half}
+Let a positive integer $M$ and nonnegative integers $K,L$ satisfy $K+L=M$ and $L\le rK$. Suppose that $E\subseteq[M]$ is strong through $r\ge1$ and $|E|+c\ge K$, where $c\ge0$ is an integer. Put $m=|E\cap[1,M/2]|$. Then
+\begin{equation}\label{eq:half}
+ |(L,M]\setminus E|\le (r+1)(m+c)+r .
+\end{equation}
+\end{proposition}
+\begin{proof}
+If the upper half contains no element of $E$, then $K\le m+c$, which suffices. Otherwise let $a$ be its first selected member. The tail $B=E\cap(a,M]$ has $|E|-m-1$ members. Its members have distinct residues modulo $a$, since two of them differ by less than $a$. Proposition~\ref{prop:residue} gives $r|B|+1\le a$. Combining $K\le |B|+m+c+1$ and $L\le rK$ yields $L+1\le a+r(m+c+1)$. There are at most $\max(0,L+1-a)$ upper-half members outside $(L,M]$. At most $m$ other members are outside it, so the number of holes is at most $K-|E|+m+r(m+c+1)$. Since $K-|E|\le c$, this proves \eqref{eq:half}.
+\end{proof}
+
+\section{Two occupied heights}\label{sec:twoheights}
+The residue estimate can be strengthened at a divisor between one third and one half of the ambient interval. The strict numerical gap will localize the roots available to the dispersed argument.
+
+\begin{lemma}\label{lem:tworows}
+Let $E$ be strong through three. Let $b$ be a nonnegative integer and $D\subseteq[W]$ a set of offsets such that $b+x,2b+x\in E$ for every $x\in D$. Then
+\begin{equation}\label{eq:dyad}
+ 128|D|\le 61W+2048 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $S(t)=D\cap(t/2,t]$. Each $S(t)$ is itself strong through three. Indeed, if $x\in S(t)$ divides a sum of $j$ larger members with quotient $q$, then $j<q<2j$, since each summand is strictly below $2x$. Lift $q-j$ summands to their upper height and the others to their lower height. Their sum becomes $q(b+x)$, and all of them are strictly above the selected integer $b+x$.
+
+Write $d(t)=|S(t)|$ and $h(t)=|T_3(t)\setminus S(t)|$. If $S(t)$ is nonempty with least member $a$, the tail has $d(t)-1$ distinct residues modulo $a$, and hence $3(d(t)-1)+1\le a$. Also $d(t)-1\le t-a$. Adding these inequalities gives $4d(t)\le t+3$. With $K=\lceil t/4\rceil$ we have $d(t)\le K$. Any selected member of $S(t)$ lies at or above $3(d(t)-1)+1$. At most $\max(0,\lfloor3t/4\rfloor+1-(3d(t)-2))$ can lie below the top quarter. Equivalently the argument of Proposition~\ref{prop:half}, with $m=0$ and $c=K-d(t)$, gives
+\begin{equation}\label{eq:slice}
+ 4d(t)\le t+3,\qquad h(t)+4d(t)\le t+6 .
+\end{equation}
+Both inequalities also hold for the empty slice.
+
+There are no $x,2x\in D$, because $b+x$ would divide the selected integer $2b+2x$. For $\lfloor3W/8\rfloor+1<x\le\lfloor W/2\rfloor$, the integers $x,2x$ belong respectively to the top quarters at $\lfloor W/2\rfloor$ and $W$. A missing $x$ accounts for a hole in the first slice. Otherwise $2x$ accounts for a hole in the second. Both assignments are injective, giving
+\[
+ \lfloor W/2\rfloor\le h(W)+h(\lfloor W/2\rfloor)+\lfloor3W/8\rfloor+1 .
+\]
+Apply the second bound in \eqref{eq:slice} at $W,\lfloor W/2\rfloor$ and the first bound at $\lfloor W/2^i\rfloor$, $2\le i\le5$. At most $\lfloor W/64\rfloor$ elements lie below these six slices. Addition gives
+\[
+ 4|D|\le W+\sum_{i=2}^5\floor{W/2^i}
+        +4\floor{W/64}+\floor{3W/8}+25 .
+\]
+Dropping the floors even yields $128|D|\le61W+800$, which implies \eqref{eq:dyad}.
+\end{proof}
+
+\begin{theorem}\label{thm:middle}
+Suppose $r\ge3$, $E\subseteq[M]$ is strong through $r$, and $a\in E$ satisfies $2a\le M\le3a$. For $B=E\cap(a,M]$ one has
+\begin{equation}\label{eq:middle}
+ (61r+64)|B|\le 61M+2048 .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $X,Y\subseteq[1,a]$ be the offsets occupied at the heights $a+x,2a+x$, respectively. Write $p=|X\cup Y|$, $D=X\cap Y$, and $W=M-2a$. The two rows cover $B$. The elements of $X\cup Y$ have distinct residues modulo $a$. Thus Proposition~\ref{prop:residue} implies $rp\le a$, and
+\[
+ |B|\le2p,\qquad |B|\le p+|D|,\qquad
+ 128|D|\le61(M-2a)+2048 .
+\]
+The last inequality is Lemma~\ref{lem:tworows}. It follows that
+$128|B|\le61M+2048+(128/r-122)a$. This last coefficient of $a$ is negative and $a\ge r|B|/2$. Substitution gives \eqref{eq:middle}.
+\end{proof}
+The coefficient $61/(61r+64)$ is strictly below $1/(r+1)$ for every $r\ge3$.
+
+\section{The dispersed case and the finite computations}\label{sec:dispersed}
+For fixed $r\ge3$, an $r$-admissible sequence with $|A|>\lceil N/(r+1)\rceil$ and $N\to\infty$ must have $M=\max A\to\infty$, since $M\ge|A|$. As $\lceil M/(r+1)\rceil\le\lceil N/(r+1)\rceil$, Theorem~\ref{thm:main} implies
+\[
+ 2h+1>\frac{\lceil M/(r+1)\rceil}{r^2(r+1)} .
+\]
+We call this the dispersed case. Proposition~\ref{prop:residue} constrains the residues available at every root of the set obtained in Theorem~\ref{thm:removal}. Proposition~\ref{prop:half} bounds the number of upper holes in terms of the number of lower-half elements.
+
+
+
+For a strict counterexample take $K=\lceil M/(r+1)\rceil$, $L=M-K$ and let $E$ be the subset from Theorem~\ref{thm:removal}, applied with ambient bound $M$. Then $c=|A\setminus E|=o(M)$ and $|E|+c=|A|>K$. Combining \eqref{eq:threshold} and \eqref{eq:half} gives
+\[
+ \liminf_{M\to\infty}\frac{|E\cap[1,M/2]|}{M}
+ \ \ge\ \frac{1}{2r^2(r+1)^3}.
+\]
+A similar conclusion holds below $M/3$. If there is no selected element in $(M/3,M/2]$, the lower-half count already gives it. Otherwise take the least such $a$. All earlier members of $E$ lie below or at $M/3$. Since $|E|\ge M/(r+1)-o(M)$, Theorem~\ref{thm:middle} gives
+\[
+ |E\cap[1,M/3]|\ge
+ \left(\frac1{r+1}-\frac{61}{61r+64}\right)M-o(M).
+\]
+Taking the smaller of the two positive constants yields a uniform positive proportion below $M/3$. The computations below address the remaining distribution of these divisors.
+
+\subsection*{Three summands}
+For a selected integer not divisible by nine, remove its powers of two and its possible single factor of three, leaving a positive integer $s$ coprime to six. The following finite test asks whether a strong subset of $[B]$ can represent every $s$ in a prescribed list by some $s2^i$ or $3s2^i$. Put $T=\{1,5,7,11,13,17,19,23,25\}$.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Required list & $B$ & Search nodes \\ \midrule
+$T$                         & 83   & 95 \\
+$T\cup\{31\}$                & 131  & 254 \\
+$T\cup\{29,31,35\}$          & 173  & 365 \\
+$T\cup\{29,31,41\}$          & 335  & 1,979 \\
+$T\cup\{29,31,41,43\}$       & 2,687& 46,753 \\ \bottomrule
+\end{tabular}
+\end{center}
+Each run returns infeasible. To see what the test checks, take the least chosen value $a$ in a support. With one larger value $b$, test $b,2b,3b$ modulo $a$. With two distinct larger values $b,c$, test $b+c,2b+c,b+2c$. With three larger values $b,c,d$, test $b+c+d$. These exhaust all supports. The search branches on a list member with the fewest remaining representatives and discards an extension as soon as its support fails one of these tests.
+
+\begin{proposition}\label{prop:vacancy}
+Let $E\subseteq[N]$ be strong through three. At least $2N/6075-4$ integers $h\le N/3$ coprime to six have no representative $2^i h$ or $3\cdot2^i h$ in $E$.
+\end{proposition}
+\begin{proof}
+For $\lfloor N/486\rfloor<i<\lfloor N/450\rfloor$ take the two integers $t=6i+1,6i+5$. Then $75t\le N<81t$ and $\gcd(t,6)=1$. The set $\{y\le83:ty\in E\}$ is strong through three, by scaling a divisible sum by $t$. The first finite obstruction gives some $s\in T$ with no representative in this scaled set. Every representative of $ts$ in $[N]$ has the form $ty$ with $y<81$. Thus $ts\le N/3$ is a missing unit core.
+
+Distinct $t$ give distinct cores. For $s<u$ in $T$ one has $81s\le75u$, by inspection of the nine entries. Since $75t<81t'$ for any two choices of scale, $ts<t'u$. Within a fixed $s$, multiplication by $s$ is injective. The resulting number of missing cores is at least $2\max\{0,\lfloor N/450\rfloor-\lfloor N/486\rfloor-1\}\ge 2N/6075-4$.
+\end{proof}
+
+\begin{proposition}\label{prop:reflect}
+Suppose $E\subseteq[18m]$ is strong through three, $a\in E$, $a\le6m$, and $a\mid6s$ with $3m\le s\le5m$. Write $V$ for the number of missing cores in Proposition~\ref{prop:vacancy}. There exists a strong $B\subseteq[2m]$ such that
+\[
+ |E|+V\le |B|+4m+|s-4m|.
+\]
+If $100a\le m$ and $m\ge12000$, one may conclude $|E|+m/2000\le |B|+4m$.
+\end{proposition}
+\begin{proof}
+Write $E'=\{n\in E:9\nmid n\}$. Each member of $E'$ has a unique decomposition $d h2^i$ with $(h,6)=1$ and $d\in\{1,3\}$. At most one representative of a fixed $h$ belongs to $E$. For two in the same column the smaller divides the larger. In different columns compare $h2^i$ with $3h2^j$. For $i\le j$ the former divides the latter. For $i=j+1$ the former divides two copies of the latter, and for $i\ge j+2$ the latter divides three copies of the former.
+
+For $h>6m$ the only possible representatives are $h$ and $2h$. Denote the set of represented cores in this range by $K$. The interval $[1,6m]$ contains exactly $2m$ integers coprime to six, so $|E'|+V=2m+|K|$. For any $u,v\in K$ we have $a\nmid u+v$. Equal multipliers give a forbidden two-term sum, and mixed multipliers give a three-term sum by repeating the multiplier-one term. Every physical term exceeds $a$.
+
+The sets $K$ and $6s-K$ are consequently disjoint. Both lie in the interval bounded by $6\min(m,s-3m)$ and $6\max(3m,s-m)$. It contains exactly $2(2m+|s-4m|)$ integers coprime to six. Hence $|K|\le2m+|s-4m|$. The remaining members of $E$ are precisely $9B$, where $B\subseteq[2m]$ inherits all three exclusions. This proves the first assertion.
+
+If $100a\le m$, choose $s$ to be a multiple of $a$ nearest to $4m$. Then $|s-4m|\le a/2\le m/200$. By Proposition~\ref{prop:vacancy}, $V\ge4m/675-4$. For $m\ge12000$ the difference exceeds $m/2000$.
+\end{proof}
+
+The reduction also applies to the original exactly-three condition. For every positive integer $d$ and all sufficiently large $N$, if $|A\cap[1,N/1800]|>N/d$, then there are $K<N$ and a three-admissible $B\subseteq[K]$ with $4|B|-K>4|A|-N$. To see this, put $m=\lceil N/18\rceil$. In Theorem~\ref{thm:removal} use deletion allowance $N/\max(d,200000)$. Some $a\le N/1800$ survives. Proposition~\ref{prop:reflect} applies with $K=2m$. Its margin $m/2000$ pays for the deletions and the rounding $18m-N\le17$ for $m\ge40000$. In particular any sequence setting records for the excess $4F_3(N)-N$ has only $o(N)$ selected elements below $N/1800$.
+
+
+\begin{proposition}\label{prop:ninepack}
+Let $V_d$ count the missing unit cores at most $N/d$ in a set strong through three. Then
+\[
+ \begin{aligned}V_3&\ge \frac{91N}{50000}-10^{15},&\qquad
+ V_4&\ge \frac{113N}{100000}-10^{15},\\
+V_8&\ge\frac{437N}{10^6}-10^{15},&\qquad V_{12}&\ge\frac{279N}{10^6}-10^{15}.\end{aligned}
+\]
+\end{proposition}
+\begin{proof}
+Let $P=353588144099190$ be the product of $2,3,5,7,11,13,17,19,23,29,31,41,43$. Write $I_3=(1/2688,1/93]\cup(1/84,1/75]$ and $I_4=(1/2688,1/140]\cup(1/132,1/124]$. For the deeper cutoffs put $I_8=(1/2688,1/344]\cup(1/336,1/328]$ and $I_{12}=(1/2688,1/516]$, splitting the last interval at $1/1000$. For $(b,P)=1$ and $w\in\{1,49,121,125\}$ use the scale $t=wb$ whenever $t/N\in I_d$. Also use $t=5b$ when $1/D_d<b/N\le1/2688$, with $D_d=25d\cdot125$ for $d=3,4$ and $D_d=13440$ for $d=8,12$. At each scale, one of the five finite obstructions displayed above applies. Indeed its endpoint $B$ and its largest required core $s_0$ need only satisfy $N<(B+1)t$ and $ds_0t\le N$. These inequalities cover the indicated intervals and give a missing core $swb\le N/d$.
+
+Each of the fourteen factors $s$ and five multipliers $w$ gives $sw\mid P^5$. Hence $\gcd(swb,P^5)=sw$, so the product $swb$ determines $b$. Within a fixed $b$, inspection of the fourteen factors shows that equal products from different $w$ can occur only between $5$ and one of $1,125$. In both cases the ranges for $b$ are disjoint. The same $w$ has disjoint component intervals. The count therefore adds over all nine intervals for $b$.
+
+Here $\varphi(P)=51502252032000$. An interval $(N/B,N/A]$ contributes at least $\varphi(P)(N/(AP)-N/(BP)-2)$ integers coprime to $P$, by retaining complete periods. Thus the coefficient of $N$ is at least
+\[
+ \frac{\varphi(P)}{P}
+ \left(\sum_{w\in\{1,49,121,125\}}\frac{|I_d|}{w}
+       +\frac1{2688}-\frac1{D_d}\right).
+\]
+Here $|I_d|$ denotes total interval length. Substitution gives a coefficient greater than $91/50000$ for $d=3$, $113/100000$ for $d=4$, $437/10^6$ for $d=8$, and $279/10^6$ for $d=12$. The total rounding cost is at most $18\varphi(P)<10^{15}$.
+\end{proof}
+
+\begin{proposition}\label{prop:periodic}
+In the setting of Proposition~\ref{prop:reflect}, assume $a\mid6q$ with $1\le q\le m$. Then $3|K|\le6m+q$. For each fixed $d\ge1$ and all sufficiently large $N$, suppose an exactly-three-admissible $A\subseteq[N]$ has more than $N/d$ members $a$ such that $a\mid6q$ for some $q\ge1$ with $918q\le5N$. Some $B\subseteq[M]$ admissible for three summands then satisfies $M<N$ and $4|B|-M>4|A|-N$.
+\end{proposition}
+\begin{proof}
+Write $2m=nq+r$, $0\le r<q$. Each block of $6q$ consecutive integers contains at most $q$ elements of $K$, since it contains $2q$ unit residues and $K$ uses at most one residue of each opposite pair. The terminal $6r$ integers contain at most $2r$ units. Using also the bound on the next complete block gives $|K|-2m\le\min(r,q-r)$. If $q/3\le r\le2q/3$, use the reflection with $s=(2n+1)q$. Here $|s-4m|=|q-2r|\le q/3$. In fact the same reflection applies for every $0\le r<q$, since $q\le m$. Thus $|K|-2m\le\min(r,q-r,|q-2r|)$, which implies the first assertion.
+
+For the second take $m=\lceil N/18\rceil$, delete at most $N/\max(d,10^8)$ members to obtain a strong $E$, and choose an eligible surviving $a$. It satisfies $a\le6q\le6m$. Scale the members of $E$ divisible by nine down to $B\subseteq[2m]$. The identity $|E|=|B|+2m+|K|-V_3$ and Proposition~\ref{prop:ninepack} give
+\[
+ |E|\le |B|+4m+\frac q3-\frac{91(18m)}{50000}+10^{15}.
+\]
+Since $q/3\le 5N/2754$ and $91/50000>5/2754+10^{-8}$, the margin pays for both deletion and endpoint rounding. This proves the result with $M=2m$. In particular, every selected multiple of six with $N/a\ge153/5$ satisfies the period condition, as does every selected $a$ with $918a\le5N$.
+\end{proof}
+
+\begin{proposition}\label{prop:fixedquotient}
+Fix $t\ge2$. For all sufficiently large $N$, let $V\subseteq E\subseteq[N]$ with $E$ strong through three. Suppose all residues of $V$ modulo $t$ lie in a set $R$ admitting no zero sum of one, two or three terms. Then
+\[
+ |V|\le \frac{t-1}{4t}N-\frac{N}{80t^2}.
+\]
+\end{proposition}
+\begin{proof}
+Put $p=|R|$, so $3p+1\le t$ by the projection estimate. For nonempty $D\subseteq R$, there exists $c\in D$ with
+\[
+ |R\cup(R+c)\cup(R+2c)|\ge p+|D|+1 .
+\]
+To see this, for $u,v\in D$ let $f(u,v)$ be the number of consecutive absences among $v-u,v-2u$, starting at the first of these and stopping at the first presence. For $u\ne v$, $f(u,v)+f(v,u)\ge2$. Indeed $v-u$ and $u-v$ cannot both occur, and if $v-u$ occurs then $u-2v$ cannot occur, since $(v-u)+(u-2v)+v=0$. The diagonal sum is four since $0,-u\notin R$. Averaging gives a $c$ with $\sum_{v\in D}f(c,v)\ge |D|+1$. A first-step absence places $v$ in the difference $R\setminus(R+c)$. Each second absence adds $v$ upon adjoining $R$ to $(R\cup(R+c))+c$. This proves the claim.
+
+Use a grid of width $ht$. Let $z_j$ be the count of $V$ in $((j-1)ht,jht]$, and let $y$ be the count in any interval of $3jht$ consecutive integers wholly above $jht$. Write $d_j$ for the number of residues in the source cell, so $z_j\le h d_j$. We claim
+\begin{equation}\label{eq:fixedpiece}
+ 3t y+(3t+2)jz_j\le 3tj h(t-1)+3ht^2.
+\end{equation}
+For a nonempty source choose a member $b$ representing the $c$ just obtained. Of $3jhp$ positions available in the high interval, write $H=3jhp-y$ for the number missing. Consider its first three blocks of length $b$ and project them onto the last block modulo $b$. Their enabled projections include at least $(j-1)h(p+d_j+1)$ positions, by the complete periods modulo $t$ in the last block. At most $b/3$ positions can be represented by selected members, by the residue estimate at $b$. Each remaining position requires a distinct hole. Thus $3(j-1)h(p+d_j+1)\le3H+b$. Substituting $b\le jht$, $3p+1\le t$, $p+d_j+1\le t$ and $z_j\le hd_j$ yields \eqref{eq:fixedpiece}. An empty source uses $3p\le t-1$ directly.
+
+Write $A(x)=|V\cap[x]|$ and take an aligned endpoint $M=4Lht$. Divide its upper three quarters into steps of length $3ht$. For the function $F(s)=3t A((L+3s)ht)$, inequality \eqref{eq:fixedpiece} bounds $F(s+j)-F(s)$ by $j g(j)$, where
+\[
+ g(j)=3th(t-1)-(3t+2)z_j+3ht^2/j .
+\]
+Whenever such a bound holds on every subinterval of $[0,L]$, one has $F(L)-F(0)\le\sum_{j=1}^L g(j)$. For an interval of length $n$, average over the $n$ choices of first part $j$, and use induction on the remaining length. The coefficient of $g(j)$ in the resulting bound is $(j+(n-j))/n=1$. Consequently
+\begin{equation}\label{eq:fixedharmonic}
+ 3t A(M)+2A(M/4)\le 3tLh(t-1)+3ht^2\sum_{j=1}^L 1/j .
+\end{equation}
+
+There is a second loss on the upper three quarters. Write $Lh=4u$ with $u\ge t$. Then $A(M)-A(M/4)\le4u(t-1)-u$. The available positions alone suffice if $3p+2\le t$. Otherwise $3p+1=t$. If $(4ut,5ut]$ is empty of $V$, it loses $up\ge u$ available positions. If it contains $b\in V$, take two consecutive blocks of length $b$ starting at $5ut+1$. The translates $R,R+b$ cover at least $p+1$ residues since $b\bmod t\in R$ and $0\notin R$. With $k=\lfloor b/t\rfloor$, there are at least $k(p+1)-b/3$ holes by the same projection as before. Now $k\ge4u$, $b<(k+1)t$ and $t=3p+1$, so this quantity is greater than $(2k-t)/3\ge u$.
+
+Choose $s=100t^2$ and $L=s^2$. Then $Lh/4$ is integral and $\sum_{j\le L}1/j\le2s$ by splitting at $s$. Combining this bound with \eqref{eq:fixedharmonic} gives
+\[
+ (75t+50)A(M)+11Lh\le(75t+50)Lh(t-1).
+\]
+Since $75t+50\le110t$, this yields $A(M)\le (t-1)M/(4t)-M/(40t^2)$. Rounding $N$ upwards by at most $4Lt$ costs a constant depending only on $t$. For sufficiently large $N$ it costs at most half the gain.
+\end{proof}
+
+
+
+\begin{proposition}\label{prop:paritymodel}
+Let $a$ be even and $C\subseteq\Z/a\Z$ admit no zero sum of one, two, or three terms. Let $O$ be the odd part of $C$. If $|C|+|O|\ge a/2+e$ with $e\ge1$, there exists $t\mid a$ with $2\le t$ and $t(3e+1)\le a$ such that the nonzero image of $C$ modulo $t$ admits no zero sum of one, two, or three terms.
+\end{proposition}
+\begin{proof}
+Put $D=C\setminus O$, $S=O+O$, and let $H$ be the stabilizer of $S$. The hypothesis implies $O\ne\varnothing$. Since $S$ contains only even residues, so does $H$. Write $h=|H|$, $X=O+H$ and $Y=(D+H)\cup H$. The sets $-S$ and $Y$ are disjoint. Indeed, $s+d+h'=0$ with $s\in S$, $d\in D$, $h'\in H$ would give $s+h'=-d\in S$, a zero sum of three elements of $C$. Likewise $s+h'=0$ would give $0\in S$. Both sets lie in the even subgroup, so $|S|+|Y|\le a/2$. Kneser's theorem gives $2|X|\le |S|+h$. Thus $P=X\cup Y$ contains $C+H$ and $H$, with
+\[
+ |P\setminus C|+|C|+|O|\le a/2+h .
+\]
+The set $H\cap C$ is short-zero-free in $H$, so $3|H\cap C|+1\le h$. The $h-|H\cap C|$ holes in $H$ leave at most $|H\cap C|-e$ holes in $P\setminus H$. In particular $3e+1\le h$. Every occupied nonzero coset is contained in $P$ and contains more than $h/2$ elements of $C$.
+
+Two subsets of $H$ each larger than $h/2$ sum to all of $H$, by intersecting one set with a reflected translate of the other. Consequently two occupied nonzero cosets cannot sum to zero in the quotient. For three nonzero cosets summing to zero, fix a lift in $C$ from the third and use the first two to represent its negative. This also contradicts the hypothesis. The index $t=a/h$ is at least two because $H$ lies in the even subgroup. Identifying the quotient with $\Z/t\Z$ by taking the image of $1$ as generator gives the claim.
+\end{proof}
+
+Call $(N,A)$ a record if $4|A|-N\ge4|B|-K$ for every three-admissible $B\subseteq[K]$ and every $K<N$. This definition accommodates ties.
+
+\begin{corollary}\label{cor:parityrecord}
+In records $(N,A)$ with $N\to\infty$, suppose $E\subseteq A$ is strong through three, $|A\setminus E|=o(N)$, and $a\in E$ is even with $|E\cap[a]|=o(N)$. If $C$ is the residue set of $E\cap(a,N]$ modulo $a$, then
+\[
+             |C|+|\{c\in C:c\ {\rm odd}\}|\le a/2+o(N).
+\]
+\end{corollary}
+\begin{proof}
+A counterexample on a subsequence has excess at least $\epsilon N$ for a fixed $\epsilon>0$. Proposition~\ref{prop:paritymodel} produces $2\le t\le1/(3\epsilon)$, so pass to a subsequence with constant $t$. The nonmultiples of $t$ above $a$ have a short-zero-free residue support. Proposition~\ref{prop:fixedquotient} bounds their number by
+\[
+        \frac{t-1}{4t}N-\frac{N}{80t^2}.
+\]
+Dividing the multiples of $t$ in $E$ by $t$ yields a three-admissible set $B\subseteq[\lfloor N/t\rfloor]$. The initial members of $E$ and the deleted members of $A$ together cost $o(N)$, so
+\[
+         4|B|-\lfloor N/t\rfloor
+             \ge 4|A|-N+\frac{N}{20t^2}-o(N).
+\]
+This contradicts the record inequality. The Lean declaration gives the corresponding finite descent with explicit cost $160d^2$ when $t\le d$.
+\end{proof}
+
+
+
+\begin{proposition}\label{prop:oddprofile}
+Let \(E\subseteq [N]\) be strong through three, and let \(a\in E\) be odd with \(4a\le N\). Put \(T=E\cap(a,N]\) and write \(\lceil N/2\rceil=ka+b\) with \(0\le b<a\). For \(\ell=\lfloor32b/a\rfloor\), put \(g_\ell=24\) if \(15\le\ell\le19\), and \(g_\ell=7\) otherwise. Then
+\[
+                  768|T|+g_\ell a\le 192N+62400.
+\]
+\end{proposition}
+\begin{proof}
+Write \(n=ka+b\) and let \(C\) be the residue set of \(T\) modulo \(a\). The group \(\Z/a\Z\) has canonical representatives \(0,\ldots,a-1\), denoted by \(v(x)\). Define
+\[
+\begin{aligned}
+ X&=\{x\in C:2x\notin C\},&
+ J&=\{x\in X:v(x)\le b\},\\
+ I&=\{x\in C:b<v(x)\le2b\ \text{or}\ a+v(x)\le2b\},&
+ H&=\{x\in X:2v(x)\le b,\ 4x\in C\}.
+\end{aligned}
+\]
+Let \(P\) consist of the integers in \((a,2n]\) having residue in \(C\).
+Send each \(t\in T\) to its largest multiple of the form \(2^it\) in \(P\).
+Two elements with the same image divide one another, contrary to strong admissibility unless they coincide.
+Each image \(z\) has \(2z\notin P\). For every \(x\in H\), the point \(z=a+v(x)\) satisfies \(z\in P,\ 2z\notin P,\ 4z\in P\), so it cannot be an image. These points are distinct. An image above \(n\) lies in a window of length \(ka+b\), where at most \(k|C|+|I|\) positions are enabled. An image at most \(n\) must have residue in \(X\), giving at most \((k-1)|X|+|J|\) further positions. Hence
+\[
+             |T|+|H|+|X|\le k(|C|+|X|)+|I|+|J|.
+\]
+Doubling is invertible modulo \(a\), and \(C\) and \(2X\) are disjoint. Their union is disjoint from its negative. An opposite pair with one entry in each set would yield a forbidden three-term zero sum. Opposite pairs in \(2X\) can be halved. Thus \(2(|C|+|X|)\le a\).
+
+It remains to estimate \(F=2|C|+|I|+|X|+|J|-|H|\), since \(k\ge2\) gives
+\[
+                      |T|\le (k-2)a/2+F.
+\]
+Here are the certificate and its error bound. Color each \(x\) by \(\sigma(x)\in\{0,+,-\}\), with sign \(+\) if \(x\in C\), sign \(-\) if \(-x\in C\), and \(0\) otherwise. Two successive nonzero colors at \(x,2x\) agree, since \(x+x-2x=0\). Put \(j=\lfloor32v(x)/a\rfloor\), \(h=\lfloor64v(x)/a\rfloor\), and let \(s,t,u\) be the colors at \(x,2x,4x\). The next coarse index is \(h\bmod32\). If \(s=-\) and \(x\ne0\), the coarse index of \(-x\) is \(31-j\), since \(a\) is odd. Let \(i=j\) for \(s=+\) and \(i=31-j\) otherwise. Using brackets for indicators, put
+\begin{align*}
+ W_\ell(j,s,t,u)={}&
+ (2+[(i+32-\ell)\bmod32<\min(32,\ell+2)])[s\ne0]\\
+ &+(1+[i\le\ell])[s\ne0,\ t=0]
+ -[i<\lfloor\ell/2\rfloor,\ s\ne0,\ t=0,\ u=s].
+\end{align*}
+At each opposite pair this bounds its contribution to \(F\).
+Indeed, the cyclic arc defining \(I\) lies in the indicated enlarged grid interval. The cut \(v(x)\le b\) implies \(i\le\ell\), and \(i<\lfloor\ell/2\rfloor\) implies \(2v(x)\le b\) for the occupied sign. Summing over all \(x\) therefore gives \(2F\le\sum_xW_\ell\).
+
+For each of the 32 choices of \(\ell\), the Lean file gives a positive integer \(D\), a nonnegative integer \(\alpha\), 64 integers \(y_h\), and integers \(z(j,s,t)\) with the following properties. For \(d=0,1\), \(h=2j+d\), and every compatible triple of colors,
+\[
+ DW_\ell(j,s,t,u)\le y_h+z(j,s,t)-z(h\bmod32,t,u)+\alpha[s\ne0].
+\]
+The arrays also satisfy
+\[
+ \sum_h |y_h|\le162D,\qquad
+ 6\sum_h y_h+256\alpha\le D(768-g_\ell+12\ell).
+\]
+All entries and comparisons are integral. The declarations \code{oddDual0} through \code{oddDual31} give the arrays, and the kernel checks each local inequality. In the sum over \(x\), the potential terms cancel by the bijection \(x\mapsto2x\). Exactly \(2|C|\) terms have nonzero color. Each fine grid cell contains \(a/64\) residues up to an error of at most one. Thus
+\[
+  2DF\le \frac{a}{64}\sum_hy_h+162D+2\alpha|C|.
+\]
+Substitute \(3|C|\le a\), \(\ell a\le32b\) and the second certificate inequality to obtain
+\[
+                    768F+g_\ell a\le768a+384b+62208.
+\]
+The asserted bound now follows from \(2n\le N+1\).
+\end{proof}
+
+\begin{corollary}\label{cor:evenroot}
+Fix a positive integer \(d\). For every sufficiently large strict record \(A\subseteq[N]\) with \(|A|>\lceil N/4\rceil\), there is a strong \(E\subseteq A\) with \(d(|A\setminus E|+1)\le N\). Its least member \(a\) is even and satisfies
+\[
+    4a<N,\qquad a<10^7(N-4a),\qquad 5N<918a .
+\]
+If \(6\mid a\), then \(5N<153a\). The parity estimate of Corollary~\ref{cor:parityrecord} applies to the residue set at every even retained member of sufficiently small rank.
+\end{corollary}
+\begin{proof}
+A record at a positive endpoint contains \(N\), since otherwise it would have greater excess at \(N-1\). Apply the removal theorem with deletion allowance \(N/K\), taking \(K\) larger than both \(10^{12}\) and \(d\) by a fixed factor. Proposition~\ref{prop:periodic} allows the removal of all remaining members with short period at the same cost. The positive-density bound for members below \(N/3\) ensures \(a\le N/3\). A short period would occur with \(q=a\) if \(918a\le5N\), and with \(q=a/6\) if \(6\mid a\) and \(153a\le5N\). At the quarter boundary the three-row estimate \code{near_divisor_boundary} gives \(120000000|T|+6a\le30000000N\) whenever \(10^7(N-4a)_+\le a\). With \(T=E\setminus\{a\}\), the size of \(A\) gives \(N\le4(|T|+|A\setminus E|+1)\). The deletion cost and \(5N<918a\) rule out this boundary case. If \(a\) were odd, Proposition~\ref{prop:oddprofile} would yield \(7a\le768(|A\setminus E|+1)+62400\), again impossible at large \(N\).
+\end{proof}
+
+\begin{proposition}\label{prop:nestedunit}
+The set in Corollary~\ref{cor:evenroot} can be chosen with \(5N<153a\) in all cases. If \(3\nmid a\), it can be chosen with \(N<30a\).
+\end{proposition}
+\begin{proof}
+Write \(C=(E\cap(a,N])\bmod a\), let \(O\) be its odd residues, and let \(D=C\setminus O\). First we obtain the uniform bound \(500|O|\le113a\). If \(t\) is the least odd member of \(E\), each later odd member is \(t+2y\) with \(1\le y\le (N-t)/2\). The possible residues of \(y\) modulo \(t\) number at most \(t/3\), by projection at \(t\) and the invertibility of two. Write \(\lfloor(N-t)/2\rfloor=jt+b\), \(0\le b<t\). The number of later odd members is at most \(jt/3+\min(b,t/3)\le N/5\). The last inequality follows by splitting at \(3b=t\) and using \(N\ge t+2jt+2b\). Thus there are at most \(N/5+1\) odd members, including the case when there is no such \(t\).
+
+Let \(c=|A\setminus E|\). Removing \(a\) as well leaves at least \(N/4-c-1\) members, and each even residue occurs at most \(\lfloor N/a\rfloor\) times above \(a\). Hence \(1000|D|\ge49a\) when \(10^5(c+2)\le N\). Apply Corollary~\ref{cor:parityrecord} with precision \(10^6\), choosing the deletion allowance sufficiently small for this application. Then \(2|O|+|D|\le a/2+N/10^6\). Since \(N<184a\), the asserted bound on \(|O|\) follows.
+
+Corollary~\ref{cor:evenroot} already treats \(6\mid a\). Assume \(3\nmid a\), and put
+\[
+ P=\{z\bmod a:z\text{ odd},\ z\in C\text{ or }2z\in C\},
+ \qquad o=|O|/a,\qquad e=|P\setminus O|/a.
+\]
+The sets \(P\) and \(-P\) are disjoint. An opposite pair would give a zero sum in \(C\) using two or three terms, allowing repetition. Thus \(o+e\le1/4\).
+
+For a set \(R\) of odd residues modulo \(a\), put \(u=|R|/a\le1/4\). In an interval of length \(L\), the number of integers coprime to six whose residues belong to \(R\) is at most
+\[
+                   \tfrac23 Lu+2au(1-2u)+10 .
+\]
+Indeed, every complete block of \(3a\) has \(2|R|\) such positions by the Chinese remainder theorem. A remaining block of length \(b\) contains at most \(\min(2|R|,(b+10)/3)\), by counting the two unit classes modulo six. Subtracting the mean contribution \(2bu/3\) and splitting at \(b=6|R|\) gives the inequality.
+
+Let \(K\) be the available unit cores \(h>N/3\) with a representative \(vh\in(a,N]\) in a residue of \(C\), where \(v=2^i\) or \(3\cdot2^i\). The only possibilities are \(v=1,2\). A core with residue in \(O\) may lie anywhere in \((N/3,N]\). All other cores in \(K\) lie in \((N/3,N/2]\) with residue in \(P\setminus O\). Applying the interval bound twice, with an allowance for the integer endpoints, gives
+\[
+ |K|\le (4o+e)N/9
+      +2a\bigl(o(1-2o)+e(1-2e)\bigr)+21 .
+\]
+Suppose \(N\ge30a\). The right side increases with \(e\) over the permitted range. Set \(e=1/4-o\). The resulting expression is
+\[
+  (1/36+o/3)N+(1/4+2o-8o^2)a+21.
+\]
+It increases with \(o\) on \([0,113/500]\). Substituting the endpoint and rounding the quadratic coefficient upwards to \(147/500\) gives
+\[
+                4500|K|\le464N+1323a+94500 .
+\]
+At a record, the elements outside the multiples of nine number at least \(2N/9-c\) in \(E\), by comparing their complement after division by nine. Their unit cores are distinct. Below \(N/3\) there are at most \(N/9+2\) unit cores, of which at least \(91N/50000-10^{15}\) are missing by Proposition~\ref{prop:ninepack}. The single member \(a\) costs at most one further core. Consequently
+\[
+        |K|\ge (1/9+91/50000)N-c-10^{15}-3.
+\]
+For \(N\ge30a\), the difference between the two linear bounds is at least \(N/50000\) before the constant and deletion terms. Taking \(10^8(c+1)\le N\) and \(N\ge10^{25}\) yields a contradiction. This proves \(N<30a\) when \(3\nmid a\). In both cases \(5N<153a\).
+\end{proof}
+
+There are two further consequences at a later root \(t\). If \(5.15\le N/a\le5.16\) and \(t\) is the first odd member, then \(30t\ge31a\) at sufficiently large \(a\) and deletion cost at most \(N/10^8-1\). Indeed, \(30t<31a\) places the partial period at \(t\) in bins \(15\) through \(19\), so Proposition~\ref{prop:oddprofile} charges \(24t\). All earlier members are even and number at most \((t-a)/2+2\), which is insufficient. If instead \(a\ge100N/463\) and \(t\le100N/451\) is the first member coprime to three, a putative odd \(t\) incurs cost \(7t\); the earlier members are multiples of three and number at most \((t-a)/3+2\). The inequality \(7>256(1-451/463)\) absorbs both deletion and rounding. Thus this first member is even.
+
+
+
+ 
+\begin{proposition}\label{prop:sixminimum}
+For any prescribed deletion and parity precision, the set \(E\) in
+Corollary~\ref{cor:evenroot} can be chosen with \(6\mid a\).
+\end{proposition}
+\begin{proof}
+Fix \(\varepsilon=10^{-9}\). Proposition~\ref{prop:nestedunit} allows \(4<N/a<30\)
+when \(3\nmid a\). Choose the precision in Corollary~\ref{cor:evenroot} at least
+\(10^{14}\), in addition to the two prescribed precisions. Write \(C=(E\cap(a,N])\bmod a\)
+and \(O=\{z\in C:z\text{ is odd}\}\). No sum of at most three elements
+of \(C\) vanishes, including sums with repetitions.
+
+First fix a rational interval \([\ell,u]\) containing \(N/a\), and put
+\(j=\lfloor u\rfloor\), \(J=\lceil(u-1)/2\rceil\). Here and below
+we may use a larger \(J\) as long as \(J\le16\). Given
+\(1/6\le p\le1/4\) with \(|O|\le pa\), set
+\[
+ v=\min\!\left\{\frac u5,\frac{Jp(u+1-2p)}{1+3(2J-1)p}\right\}+\varepsilon,\qquad
+ h=\ell/4-\varepsilon-v .
+\]
+The normalized physical odd population is at most \(v\). For the second
+bound, take its least member \(t>a\). Beyond \(t\) the admissible odd
+positions have at most \(t/3\) classes modulo \(2t\), and the available
+odd residues modulo \(a\) number at most \(pa\). Counting in the complete
+blocks and in the last partial block gives
+\[
+ \bigl(1+3(2J-1)p\bigr)(V-1)\le J\bigl(p(N+(1-2p)a)+1\bigr)
+\]
+for the physical odd count \(V\). The declaration \code{three_parent_odd_population} combines these counts. For the first
+bound use the \(N/5+1\) estimate in Proposition~\ref{prop:nestedunit}.
+At least \(ha\) tail members are even. If \(d=|C\setminus O|/a\), then
+\[
+ d\ge\max\{h/j,\,[h-(u-j+\varepsilon)/2]/(j-1)\}.
+\]
+Indeed each even residue supplies at most \(j\) positions, and the last
+partial row supplies at most \((u-j)a/2+1\) even positions in total.
+The parity estimate gives \(2|O|/a+d\le1/2+\varepsilon\). These formulas
+bound \(|O|/a\) by \(\min(p,(1/2+\varepsilon-d_0)/2)\), where \(d_0\) is the
+displayed lower bound. Starting at \(p=113/500\), apply this update five
+times, rounding the new bound upwards to a multiple of \(10^{-6}\).
+The table checks that every input lies in \([1/6,1/4]\). Write \(p_5\)
+for the resulting bound.
+
+Put \(U=\lfloor ua\rfloor\). Let \(K\) be the set of unit cores \(h\) in
+\((U/4,U]\) for which one of \(h,2h,3h\) lies in \((a,U]\) in a residue
+in \(C\). An odd residue \(z\) carries a state \((s_1,s_2)\) with entries
+in \(\{0,+1,-1\}\). The entry \(s_d\) gives the occupied sign of \(dz\),
+or zero if both signs are absent. The two nonzero signs must agree because
+\(z+z-2z=0\), so there are seven states. On the directed edge \(z\mapsto3z\),
+the two states \(s,t\) enable the nonzero signed integers
+\[
+ B(s,t)=\{s_1,2s_2,3t_1,6t_2\}\setminus\{0\}.
+\]
+An edge is allowed if no one, two, or three elements of \(B(s,t)\) sum
+to zero in the integers. This leaves 45 ordered pairs of states. For a
+price \(w\in\{1,2\}\), score an edge by the number of allowed heights with
+residue \(z\) or \(-z\), less \(w\,\boldsymbol{1}_{s_1\ne0}\). A height is
+allowed if an eligible multiplier has the corresponding signed coefficient
+in \(B(s,t)\). Thus the sum of these scores on the actual edges is at
+least \(2(|K|-w|O|)\). The sum counts the two orientations separately,
+also when they have the same residue. Multiplication by three permutes
+the odd classes modulo \(a\). Every edge therefore occurs \(k\) times
+among the walks of length \(k\) starting at all odd classes.
+
+For completeness, the following recurrence specifies the integer calculation
+at an open interval \(L<H\) on a mesh of scale \(D\). Let \(f\) be the least
+nonnegative representative of \(z\) divided by \(a\), and put
+\(p_z=z_{\rm rep}/a\bmod3\), with the division taken in \(\mathbb F_3\).
+For \(L<Df<H\), a positive height in row \(b\) has normalized value \(b+f\)
+and is a unit exactly when \(b+p_z\ne0\bmod3\). At the negative orientation
+use \(1-f\) and \(1-p_z\). Write \(u=n/q\), put \(l'=bD+L\), \(r'=bD+H\),
+and count a row only when
+\[
+ nD<4qr',\qquad ql'<nD,\qquad
+ D<d r',\qquad qd l'<nD
+\]
+for some enabled \(d\in\{1,2,3\}\). These endpoint tests dominate every
+actual eligible height. In the reflected orientation replace \((L,H)\)
+by \((D-H,D-L)\). Denote the resulting two counts minus the price by
+\(W(L,H,p_z,s,t)\). The mesh puts each transformed open interval inside
+one tripling branch with carry \(c=\lfloor3L/D\rfloor\). Starting with
+\(V_0=0\), use
+\[
+ V_k(L,H,p_z,s)=\max_{t}\left(W(L,H,p_z,s,t)+
+ V_{k-1}(3L-cD,3H-cD,-c,t)\right),
+\]
+where the maximum ranges over allowed edges. Each \(V_k\) bounds the
+actual walk at every point of its open interval.
+
+For each interval and each phase put \(M=\max_s V_k\), or take any
+certified upper bound for this maximum. At a mesh endpoint the crude
+bound \(2k(j+1)\) suffices. In an interval of width \(H-L\), each phase
+among the odd representatives is a single class modulo six, with at most
+\((H-L)a/(6D)+2\) points. Use a separate cell of width zero for each left
+endpoint. Put \(I=\sum(H-L)M\) and \(S=\sum M\), summing over the three
+phases and both kinds of cell. The walk count consequently gives
+\[
+     12Dk(|K|-w|O|)\le aI+12DS .
+\]
+On the other hand, Proposition~\ref{prop:ninepack}, applied below the
+original \(N/4\), and the record comparison at \(N/9\) give
+\[
+ (2/9+113/100000)N
+ \le U/12+|A\setminus E|+1+|K|+10^{15}+5/3 .
+\]
+The addend \(1\) counts the least retained member.
+
+The 187 rational intervals tile \([4,30]\). Their 9,617 open intervals
+use walk lengths from one through four. For each row the file proves
+\[
+ (2/9+113/100000)\ell-u/12-I/(12Dk)-wp_5\ge10^{-6},
+ \qquad S\le10^8k .
+\]
+For example, on \([35/8,9/2]\) one has \(k=w=1\), \(D=24\),
+\(I=108\), \(S=276\) and \(p_5=204970/10^6\).
+All row and edge comparisons are integer inequalities. To check a walk
+bound the file supplies one vector for each successive layer and checks
+the inequality from each entry to every allowed successor. The layer at
+depth zero is identically zero. There are 5,451 distinct geometric bounds
+and 6,629 distinct vector comparisons, each of the latter covering all
+45 allowed edges. Since \(N\ge10^{25}\), \(N<31a\) and
+\(|A\setminus E|+1\le\varepsilon a\), the two bounds on \(|K|\)
+contradict the margin \(10^{-6}a\). This excludes \(3\nmid a\) and proves
+the proposition.
+\end{proof}
+
+\begin{corollary}\label{cor:sixreflection}
+Suppose \(A\subseteq[N]\) is a three-summand record with \(N\ge10^{25}\),
+\(E\subseteq A\) is strong through three and \(10^{14}|A\setminus E|\le N\).
+Every \(a\in E\) with \(6\mid a\) and \(3a\le N\) satisfies
+\[
+       131N<4000\,|2bN-3ka|\qquad(b\in\{1,2\},\ k\in\N).
+\]
+In particular \(N/a\) lies outside \([36000/8131,12000/2623]\).
+\end{corollary}
+\begin{proof}
+Set \(m=\lceil N/18\rceil\), \(q=a/6\), \(r=2m\bmod q\), and
+\(g=\min(r,q-r,|q-2r|)\). The complete-period counts and reflection in
+Proposition~\ref{prop:periodic} give
+\[
+  91N\le50000\bigl(|A\setminus E|+g+10^{15}+4\bigr).
+\]
+Write \(t=\lfloor2m/q\rfloor\), so \(2bm-kq=br-(k-bt)q\).
+If \(k-bt\le0\), the absolute value is at least \(r\).
+If \(k-bt\ge b\), it is at least \(q-r\).
+The sole remaining case has \(b=2\), \(k-bt=1\), giving \(|2r-q|\).
+Consequently \(g\le|2bm-kq|\) for both choices of \(b\). Since
+\(0\le18m-N\le17\),
+\[
+       18g\le |2bN-3ka|+68 .
+\]
+The asserted inequality follows by substituting the two error allowances.
+Taking \(b=1\) and \(k=3\) gives the displayed interval.
+\end{proof}
+
+For a divisor \(a\) divisible by six put \(D=a/3\). Each odd representative
+\(0\le x<D\) gives three lifts \(z_i=x+iD\), \(0\le i<3\). Call \(i\)
+active if \(3\nmid z_i\). For any finite set \(K\) of integers coprime to six,
+let \(H(z)\) count its members in the class \(z\bmod a\), and put
+\(e(z)=[\{z,-z\}\cap C\ne\varnothing]\). Then
+\[
+ \sum_{\substack{0\le x<D\\x\ {\rm odd}}}\!
+ \left(\sum_{i\ {\rm active}}\bigl(H(z_i)+H(-z_i)-we(z_i)\bigr)-we(3x)\right)
+       =2\bigl(|K|-w|O|\bigr).
+\]
+Indeed the active lifts cover each odd unit residue exactly once. The
+map \(x\mapsto3x\) visits each odd residue divisible by three exactly once.
+Taking both signs accounts for the factor two, since \(C\) is disjoint
+from \(-C\). This identity holds for every finite \(a\), including the
+self-opposite residue. A label \((d,t)\) has physical value \(dx+tD\bmod a\).
+Two or three occupied labels cannot have first coordinates summing to zero
+and second coordinates summing to zero modulo three. These facts and the
+individual upper bounds for eligible physical rows are formalized.
+
+\subsection*{The two selected divisors}
+
+Write $e_N(A)=4|A|-N$. We call $A$ a record if $e_N(A)\ge e_K(B)$ for every $K<N$ and every $3$-admissible $B\subseteq[K]$. We need only exclude sufficiently large records with $|A|>\lceil N/4\rceil$. Indeed, if there are no such records beyond $N_0$, the largest excess up to any endpoint is at most the larger of $3$ and the largest excess below $N_0$. This gives a single additive constant for all $N$.
+
+Let $E\subseteq A$ be the strong set supplied by removal and put $f=|A\setminus E|$. We may prescribe $t$ in the estimate $t(f+1)\le N$, and then take $N$ sufficiently large in terms of $t$. At a sufficiently large record above the top quarter, the preceding argument gives $6\mid a$ for $a=\min E$. The interval subdivision and the three lifts give $4<N/a<463/100$. In this band take $b$ to be the least member of $E$ indivisible by three. The inequalities at this member give
+\begin{equation}\label{eq:mixed-record}
+ \frac{251}{80}<\frac Nb<\frac{111}{25}.
+\end{equation}
+Every retained member $n$ with $444n\le100N$ is divisible by six. This gives the upper bound on $N/b$. For the lower bound one finds a retained nonmultiple of three strictly below $80N/251$ by applying the record estimate to the multiples of three and counting the remaining elements. The declarations \code{three_record_six_upper_range} and \code{three_record_first_unit_band} retain the deletion allowance at both steps.
+
+The parity of $b$ matters. An odd $b$ would first require $N/b>57/16$ by the odd-divisor bounds below that threshold. Above it one can truncate $E$ at $u b$. For the six successive cutoffs $u$ shown here, the number of retained nonmultiples of three strictly above $b$ and at most $ub$ is at most $v b+O(1)$.
+\[
+\begin{array}{c@{\quad}c@{\qquad\qquad}c@{\quad}c}
+u&v&u&v\\[2pt]\hline
+\frac{231}{64}&\frac{10735}{18432}&\frac{791}{192}&\frac{29926819}{46080000}\\[5pt]
+\frac{721}{192}&\frac{22153}{36864}&\frac{823}{192}&\frac{31602821}{46080000}\\[5pt]
+4&\frac58&\frac{285}{64}&\frac{182647}{256000}
+\end{array}
+\]
+For the entry $u=4$, let $n$ count the retained nonmultiples of three in $(b,4b]$, and let $S$ be the total signed charge in the odd-divisor table. The local bounds on a grid of denominator $60$ give, by \eqref{eq:finite-family-mean},
+\[
+ S\le \frac{1050000}{360}b+210000+60\cdot200000 .
+\]
+At most $b/3$ residue classes are occupied. Each receives an allowance of $10000$. The ordinary intervals require a total boundary allowance of $2(50000+50000)$, giving
+\[
+ 10000n-S\le \frac{10000}{3}b+200000 .
+\]
+Adding yields $n\le 5b/8+1241$. One may retain the exact number of boundary residues on each grid. Here $\gcd(b,6)=1$, so $\gcd(b,60)\le5$ and $\gcd(b,2)=1$. This gives $n\le 5b/8+131$. Applying the same count to the six displayed cutoffs gives an additive constant below $628$ in each. The endpoint comparison proved below excludes, successively, $N/b$ in intervals with endpoints
+\[
+ 57/16,\quad181/50,\quad189/50,\quad4,\quad83/20,\quad431/100,\quad111/25.
+\]
+Consequently $b$ is even. If every nonmultiple of three in $E$ were even, their total would be at most $b/2$ in the range \eqref{eq:mixed-record}. The record lower bound $N\le6(f+|\{n\in E:3\nmid n\}|)$ and $251/80<N/b$ exclude this possibility for $100f\le b$. Let $c$ be the first odd nonmultiple of three. Put $\beta=c/b$ and $z=N/b$. At most $(N-c)/3+4$ odd nonmultiples of three remain. Adding the even part gives
+\begin{equation}\label{eq:mixed-strip}
+ 2c\le N+3b+6f+24,\qquad
+ 1<\beta<373/100,\qquad 2\beta-3-1/50\le z .
+\end{equation}
+Here the last two estimates use the fixed allowance $10^6(f+1)\le b$. Choose $\epsilon\in\{-1,1\}$ with $\epsilon b\equiv4\pmod6$. Then $\epsilon c$ has residue $1$ or $5$ modulo six.
+
+\subsection*{A counting inequality at a fixed cutoff}
+
+For a parameter interval $\ell\le\beta\le h$ choose a cutoff $R\ge\max(1,h)$. Both $b$ and $c$ then belong to $F_R=\{n\in E:3\nmid n,\ n\le Rb\}$. At an element $d$ of $F_R$ define the set of occupied heights at residue $v$ by
+\[
+ H_d(v)=\{j\ge0:jd+v\in F_R,\ jd+v>d\},\qquad 0\le v<d.
+\]
+A multiple of $d$ larger than $d$ cannot belong to $F_R$. The residues with nonempty $H_d(v)$ belong to the tail residue set at $d$, in which no sum of one, two or three elements vanishes. The two layers below use $d=b,c$ on the same set $F_R$.
+
+For each height and phase we partition $v/d$ into rational intervals. We attach signed integer prices to the resulting physical intervals $n/d\in I$. The price of the cell occupied by $n$ is $L(n)$ at $b$, or $U(n)$ at $c$. Write $M=10^6$. The two finite inequalities to be checked have the form
+\begin{align}
+ \sum_{n\in F_R,\ n>b}\bigl(M+L(n)\bigr)&\le (P+1)b,\label{eq:left-ledger}\\
+ \sum_{n\in F_R,\ n>c}U(n)&\le (Q+1)c.\label{eq:right-ledger}
+\end{align}
+Here $P,Q$ are rational. To verify a layer, fix a residue interval, a phase and a possible height set $H$. Its unpaid value is its sum of physical prices, including the term $M$ on the first layer, less the charges supplied by the following inequalities.
+
+First, an occupied residue costs one place in a set of size at most $d/3$. For even $d$ the occupied even residues number at most $d/6$. The sum of $1+(v\bmod2)$ over occupied residues at $b$ is at most $b/2+5b/10^9$. Second, consecutive heights at an offset at most $u d$ give actual pairs $n,n+d$. Their number is at most $(7/51)ud+O(1)$. Separating by parity at an even root gives rates $7u/102$ and $7u/60$, with the latter admitting an arbitrarily small positive error in its coefficient. Heights one and three give the rates $17u/70$, or $17u/140$ in a single parity. These bounds apply to pairs counted by a height set because every charged pair is present in $F_R$.
+
+For the self-sum inequality consider occupied integer lifts in an interval $[ld,hd]$ in one phase modulo $g$, where $g\mid6$. Also count the lifts in $[-2hd,-2ld]$ in the phase $-2$ times the first phase. Twice the first count plus the second is at most $2(h-l)d/g+2$. Indeed, the twofold sums of the first set are disjoint from negatives of the second. A set of $k>0$ distinct integers has at least $2k-1$ twofold sums. For a reflection at $b$, the two sets of occupied lifts are disjoint after reflecting one in $kb-c$, since $c\bmod b$ occupies the same tail residue set. If their normalized ranges are $[x,y]$ and $[v,w]$, their combined count in the two corresponding phases is at most
+\[
+ \frac b6\bigl(y-x+w-v-
+   |[x,y]\cap[k-\beta-w,k-\beta-v]|\bigr)+2.
+\]
+On a fixed interval of $\beta$ the minimum intersection length occurs at an endpoint. These arguments account for each of the global counting inequalities in \eqref{eq:left-ledger} and \eqref{eq:right-ledger}.
+
+The remaining charges depend on a full height set. At slopes $m$ in a fixed list one samples residues $m v\bmod d$ at a common $v$. Once the rational cell of $v/d$ and its phase are fixed, the relative order and congruences of the sampled integers are determined. The zero-sum conditions and the forbidden divisibilities exclude explicit groups of simultaneous occupations. Enumerating the remaining subsets gives an upper bound for the sum of their signed charges. Summation over $v$ transports each charge to its original residue. At an even root the slopes $2$ and $-2$ have two preimages for even residues and none for odd residues. All other slopes used at that root are units. At the odd root every slope used is a unit. Write $T(x)$ for the sum of the signed charges sampled at $x\bmod d$. Use a common denominator $K$ for the interval endpoints. For a grid interval $I=[u/K,v/K]$ and normalized phase $h\bmod 6$, let $C_{I,h}$ be the nonnegative upper bound on $T(x)$ given by the local configurations. Define
+\[
+ W_0=\sum_{I,h}(v-u)C_{I,h},\qquad E_0=\sum_{I,h}C_{I,h},
+ \qquad T_+=\sum_t\max(t,0),
+\]
+where $t$ runs over the entries of the signed table. The number of integers of phase $h$ in the open interval $(ud/K,vd/K)$ is at most $(v-u)d/(6K)+1$. There are $\gcd(d,K)\le K$ residue representatives $x$ with $d\mid Kx$. At each of these boundary positions, $T(x)\le T_+$ because each entry occurs at most once. They are the multiples of $d/\gcd(d,K)$ in $[0,d)$, so the boundary contribution is at most $\gcd(d,K)T_+$. Bounding the greatest common divisor by $K$ gives
+\begin{equation}\label{eq:finite-family-mean}
+ 6K\sum_{x\bmod d}T(x)\le dW_0+6K(E_0+KT_+).
+\end{equation}
+In one odd-divisor table, take $1/24<x/d<1/16$ in normalized phase~$4$. The two possible charges are $18180$ each and require the elements $d+x$ and $3d-2x$, respectively. Both elements exceed $d$. If both were present, the identity $2(d+x)+(3d-2x)=5d$ would contradict $3$-admissibility at $d$. Thus the total charge is at most $18180$.
+
+The local maxima in the paired layers can be checked in the same way by enumerating subsets. Each of the $3{,}218$ configurations has at most 15 marked points. Of the $4{,}597{,}651$ subsets, $173{,}969$ contain no forbidden set of points. Maximizing each signed sum over these surviving subsets gives all $38{,}742$ recorded local bounds, with equality in each finite configuration model.
+
+For an even-divisor example, $K=360$, $W_0=367186470$, $E_0=32235414$ and $T_+=21635839$. The right-hand side of \eqref{eq:finite-family-mean} is $367186470d+16893656900640$. Each row inequality allows an error of $d/10^8$ per unit of its nonnegative multiplier. Across the 452 layers the largest sum of multipliers is $2{,}573{,}624$, and the largest sum of sampling and boundary constants is $3{,}618{,}583{,}641{,}649$. For $d\ge10^{40}$ their contribution is at most $0.026d+3.7\cdot10^{12}<d$. This gives the additive units in \eqref{eq:left-ledger} and \eqref{eq:right-ledger}.
+
+\subsection*{Using the same odd divisor in both layers}
+
+Extend $U$ by zero to $n\le c$. Before $c$ the normalized phases are $2$ and $4$, with right interval $[0,1]$. The point $c$ uses the zero-length interval $[1,1]$ in its own phase. Suppose a left cell $I=[x,y]$ of price $u$ and a right cell $J=[v,w]$ of price $v_0$ have the same phase. There are at most
+\[
+  \frac b6\max\{0,\min(y,\beta w)-\max(x,\beta v)\}+1
+\]
+integers common to the two cells in that phase. Put $w_{IJ}=\max(0,-u-v_0)$ on matching phases and zero otherwise. Adding the two layer inequalities and restoring negative prices therefore gives
+\begin{align*}
+ \frac{M}{b}|F_R\cap(b,\infty)|
+ &\le P+\beta Q+
+   \frac16\sum_{I,J}w_{IJ}|I\cap\beta J|
+   +1+\beta+\frac{1}{b}\sum_{I,J}w_{IJ}.
+\end{align*}
+The common value of $\beta$ permits interpolation of the whole sum. For a pair of cells set
+\[
+ D(t)=|[x,y]\cap t[v,w]|
+ =\bigl(\min\{y-x,\,y-tv,\,tw-x,\,t(w-v)\}\bigr)_+ .
+\]
+On a subinterval $[s,t]$, suppose one of the four affine functions $\lambda$ in the minimum satisfies $\lambda(s)\le D(s)$ and $\lambda(t)\le D(t)$. The chord joining $(s,D(s))$ and $(t,D(t))$ bounds both $\lambda$ and zero from above throughout the subinterval. It therefore bounds $D$, since $D\le\max(0,\lambda)$. The choice of $\lambda$ can depend on the pair of cells. All weights $w_{IJ}$ are nonnegative, so summing the chord bounds reduces the entire inequality to its two endpoint values.
+
+The endpoints of the price cells have a common grid denominator. At a rational endpoint $a/d$ of a subinterval, multiplying each of the four affine values by the product of the grid denominator and $d>0$ gives an integer. In the 528 two-layer estimates, the subdivision has 1,733 subintervals in total and uses 69,869 of these tests on individual pairs of cells. The largest sum of weights is $374575369$. We have $b\ge 10^{40}$ and $c\le5b$. The last three error terms divided by $M$ are at most $1/20000$.
+
+For the cutoff $Rb\le 10c/3$, let $n=|F_R\cap(c,\infty)|$ and use residue representatives in $[0,c)$. Normalize phase so that $c$ has phase $1$ modulo $6$. For $s=2,5$ let $X_s$ be the occupied representatives of phase $s$ in $[c/6,c/3]$, and let $Y$ be those of phase $3$ in $[c/3,2c/3]$. Occupation here means that a selected element strictly above $c$ has that residue. The sets $X_s+X_s$ and $c-Y$ are disjoint, since an intersection would give three occupied residues summing to zero modulo $c$. Both sets lie in $[c/3,2c/3]$ in phase $4$, which contains at most $c/18+1$ integers. If $X_s$ is nonempty, then $|X_s+X_s|\ge 2|X_s|-1$. Hence $2|X_s|+|Y|\le c/18+2$, which also holds when $X_s$ is empty. Adding the inequalities for $s=2$ and $s=5$ gives
+\[
+ |X_2|+|X_5|+|Y|\le c/18+2.
+\]
+
+Write $S$ for the total signed charge. The 28 sampling intervals, with six phases each, have $K=180$, $W_0=492500000$, $E_0=74500000$ and $T_+=85000000$. As in \eqref{eq:finite-family-mean}, keeping the exact number of boundary residues gives
+\[
+ S\le\frac{492500000}{1080}c+74500000+85000000\gcd(c,180).
+\]
+On the ordinary grid the charge covers $10^6$ per selected element, with an allowance of $10^6$ per occupied representative in $X_2$, $X_5$ and $Y$. Since $\gcd(c,6)=1$, there is just one boundary residue, of cost at most $4\cdot10^6+500000$. Hence $10^6 n-S\le10^6(c/18+2)+4500000$. Adding the inequalities gives
+\[
+ n\le\frac{221}{432}c+81+85\gcd(c,180)\le\frac{221}{432}c+506,
+\]
+since every common factor of $c$ and $180$ divides $5$. This implies the bound $432n\le221c+6654312$ used in the interval comparison. The retained nonmultiples of three strictly between $b$ and $c$ occupy only the classes $2,4$ modulo $6$, so their number is at most $(c-b)/3+4$. Including $c$ and adding the bounds yields
+\[
+ 432|F_R\cap(b,\infty)|+144b\le365c+6656472.
+\]
+For $R=27/8$ and $33/32\le\beta\le67/64$, substituting $c\le67b/64$ gives the coefficient $15239/27648$. For $R=85/24$ and $17/16\le\beta\le69/64$, substituting $c\le69b/64$ gives $9216|F_R\cap(b,\infty)|\le5323b+142004736$.
+
+For a two-layer example take normalized phase $1$, cutoff $R=37835/8704$, and $1081/1024\le\beta\le1101/1024$. Put $u=17/16$ and $B=96116223/136000000$. The main coefficient
+\[
+ H(\beta)=\frac{1}{M}\left(P+\beta Q+\frac16\sum_{I,J}w_{IJ}|I\cap\beta J|\right)
+\]
+from these price cells satisfies
+\[
+ H(\beta)=B+
+ \begin{cases}
+   \frac{511419191}{867000000}(\beta-u),&\beta\le u,\\[3pt]
+   -\frac{124328501}{173400000}(\beta-u),&\beta\ge u.
+ \end{cases}
+\]
+The maximum $B$ is attained at the interior point $u$.
+
+Each entry supplies $(R,l,h,B)$ and a phase. Its counting conclusion is $|F_R\cap(b,\infty)|\le(B+1/20000)b$. To see its effect on a record, put $\delta=1/10000$. At most $\tfrac23(N-Rb)_++4$ nonmultiples of three lie beyond the cutoff, by counting the four eligible classes modulo six. Hence
+\[
+ \frac{N}{6}\le f+1+(B+\delta/2)b+
+                 \frac23(N-Rb)_++4.
+\]
+Choose the deletion allowance so that $f+5<\delta b/2$. If $N\le Rb$ the last inequality implies $N/b<6(B+\delta)$. If $N\ge Rb$ it implies $N/b>4R/3-2(B+\delta)$. Thus one entry excludes the entire closed interval
+\[
+ 6(B+\delta)\le z\le4R/3-2(B+\delta).
+\]
+For an explicit example in both phases, take the cutoff at $10c/3$, so that $R=10\beta/3$. The ten-thirds inequality above gives $B=(365\beta-144)/432$. Its additive error is $6656472/(432b)<1/20000$ since $b\ge10^{40}$. The excluded interval becomes
+\[
+ \frac{365\beta-144}{72}+6\delta\ \le z\le\
+ \frac{595\beta+144}{216}-2\delta .
+\]
+For $33/32\le\beta\le67/64$ it contains $[53/16,163/48]$. The left endpoint is largest at $\beta=67/64$ and the right endpoint is smallest at $\beta=33/32$.
+
+\subsection*{Position of the first odd nonmultiple of three}
+
+Let $\alpha=139/64$ and write $x_+=\max(x,0)$. Suppose that $c\ge\alpha b$. In the even-root inequality \eqref{eq:left-ledger} retain $b$ and just the elements $n>b$ for which $M+L(n)>0$. The smaller set satisfies the same height and divisibility conditions in the ambient set $E$. Consequently
+\[
+ \sum_{n\in F_R,\,n>b}(M+L(n))_+\le(P+1)b.
+\]
+For a price $u$ put $d(u)=(M-(M+u)_+)_+$. Then $(M+u)_++d(u)\ge M$. In a cell of normalized phase $2$ or $4$ the contributing values $n/b$ lie in $D_2=D_4=[1,R]$. In phases $1$ or $5$ they lie in $D_1=D_5=[\alpha,R]$, since $c$ is the first odd nonmultiple of three. Counting the integers in each phase gives
+\[
+ \frac{M}{b}|F_R\cap(b,\infty)|\le P+1+
+     \sum_I d(u_I)\left(\frac{|I\cap D_{\phi(I)}|}{6}+\frac1b\right).
+\]
+Here $u_I$ and $\phi(I)$ are the price and phase of the cell $I$. Five even-root estimates give the following six pairs $(R,B)$, valid for either phase of $c$. Each gives $|F_R\cap(b,\infty)|\le(B+1/20000)b$.
+\[
+\begin{array}{cc@{\qquad}cc}
+R&B&R&B\\[3pt]
+\frac{13}{4} & \frac{1293349}{2500000} & \frac{845}{256} & \frac{1099219}{2000000}\\[5pt]
+\frac{859}{256} & \frac{2750731}{5000000} & \frac{11}{3} & \frac{5516329}{10000000}\\[5pt]
+\frac{33}{8} & \frac{782371}{1250000} & \frac{35}{8} & \frac{6893457}{10000000}
+\end{array}
+\]
+Order the cutoffs by increasing $R$. The corresponding intervals $[6(B+\delta),4R/3-2(B+\delta)]$ overlap successively. The first begins at $3880797/1250000<251/80$ and the last ends at $66816629/15000000>111/25$. This excludes the entire range of $z$ in \eqref{eq:mixed-record}. Thus $64c<139b$.
+
+\subsection*{Covering the remaining rectangle}\label{sec:first-odd-rectangle}
+
+It suffices to cover $1\le\beta<139/64$ and $251/80\le z\le111/25$ in both phases. A layer proved for all subsets inside a given cutoff applies on any smaller cutoff. If the even-root counting inequalities make no reference to the position of $c$, the same prices apply on a new interval of $\beta$. Whenever an inequality uses the position of $c$, we retain its original restrictions. The two layers then give the overlap bound above at the same value of $\beta$.
+
+There are 528 such estimates from 223 pairs of layers. A further 96 use the odd-divisor bounds alone. For an odd-root bound with cutoff $uc$ and coefficient $v$, take $h\le R\le u\ell$ on $\ell\le\beta\le h$. The even elements between $b$ and $c$ contribute at most $(c-b)/3+O(1)$. Adding the odd-root bound gives coefficient $(v+1/3)h-1/3$, with the additive error absorbed by $b/20000$.
+
+The 66 consecutive rational intervals in $\beta$ cover $[1,139/64]$. On each interval and in each phase, start at $z=251/80$. Choose an estimate whose domain contains the entire $\beta$ interval and whose excluded interval contains the current $z$. Advance to its right endpoint and repeat until reaching $111/25$. The accompanying source lists each chain and checks its endpoint comparisons over the rationals.
+
+One can also check how much margin these 624 estimates allow. For estimate $i$ write $L_i=6B_i$ and $U_i=4R_i/3-2B_i$. Replacing $\delta$ by $g$ gives the interval $[L_i+6g,U_i-2g]$. On each open $\beta$ interval and in each phase, merge the eligible intervals in increasing order of $L_i$. Coverage can change only when two opposite endpoints meet, at $g=(U_i-L_j)/8$, or when an endpoint meets $251/80$ or $111/25$. As the estimates include their horizontal endpoints, this check also covers the dividing lines. The largest $g$ that works throughout the rectangle for this collection is
+\[
+ \frac{757061591}{7520256000000}>\frac1{10000}.
+\]
+The limiting case is phase $5$ for $577/512<\beta<145/128$. The right endpoint of window~335 equals the left endpoint of window~336. The other 18 eligible windows miss this point.
+
+Including the three additional pairs used for the bound on $c$, its 453 families of local charts contain 101,460 interval and residue cases. The cover excludes every sufficiently large record above the top quarter, proving the bounded-error estimate for three summands.
+
+\subsection*{Four summands}
+At four summands Proposition~\ref{prop:four-middle} reduces a hypothetical counterexample to six possible quotients $J=\lfloor M/a\rfloor$. Proposition~\ref{prop:four-finish} resolves all six. The four smallest values use the following rational certificates. Their gaps are measured in units of $a/4$, before accounting for the finite rounding errors.
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}\toprule
+$J$ & Endpoint brackets & Leaves & Smallest gap \\ \midrule
+5 & 9 & 32 & $1/16000$ \\
+6 & 9 & 44 & $11/320000$ \\
+7 & 8 & 30 & $11/360000$ \\
+8 & 5 & 9  & $587/2000000$ \\ \bottomrule
+\end{tabular}
+\end{center}
+Two estimates apply before choosing a grid. The first applies to three and four summands.
+\begin{proposition}\label{prop:three-rows}
+Let $E\subseteq[M]$ be strong through $r\in\{3,4\}$, let $a\in E$, and put $B=E\cap(a,M]$. Then
+\[
+ r|B\cap[a,4a)|\le 3a-10^{-6}a.
+\]
+If $3a\le M$ and $10^7\max\{M-(r+1)a,0\}\le a$, then
+\[
+  10^7(r+1)r|B|+6a\le 10^7rM.
+\]
+\end{proposition}
+\begin{proof}
+Write $S_i=\{x:0\le x<a,\ ia+x\in B\}$, $D=S_1\cap S_2\cap S_3$, $h=a-r|D|$ and $F(t)=|D\cap[1,t]|$. The common residue pool contains at most $a/r$ elements, and zero is absent. For $t\in D$ project rows two and three modulo $a+t$. Their addresses, up to a common translation, are $D+t$ and $D$, respectively, in $[0,a+t)$. The union has at most $(a+t)/r$ members. The addresses in $D\cap[1,t]$ miss $D+t$, giving $rF(t)\le h+t$. Taking the largest member of $D$ below a given cutoff gives this bound for every $t$.
+
+For $t\in D$, put $Z(t)=|\{y\in D:t+y\notin D\}|$. The same projection gives $rZ(t)\le h+t$. All $y>a-t$ are counted by $Z(t)$. Hence at most $3h/r$ elements $y\in D$ have $y\le a-t$ and $t+y\notin D$. It also follows that $rF(a-t)\ge a-t-2h$.
+
+Suppose $10^6h<a$. Some $t\in D$ satisfies $3a/4<t\le31a/32$. Otherwise $r|D|\le h+3a/4+ra/32$, contradicting $r\le4$. For such a $t$, the lower bound on $F(a-t)$ gives $F(a/4)\ge a/256$. For each ordered pair $u,v\in D\cap[1,a/4]$, consider successively the sums $u+v$, $(u+v)+u$, and $(2u+v)+v$. At least one fails to belong to $D$. Indeed, $w\in D$ implies $2w\notin D$, since $a+w$ divides $2a+2w$ and both would belong to $E$. For each of the three possible first failures, its two input summands determine $u$ and $v$. The bound on failed sums therefore gives $rF(a/4)^2\le9h|D|$. This contradicts $10^6h<a$. The sum $|S_1|+|S_2|+|S_3|$ is at most $2a/r+|D|$, by counting the multiplicity of each residue. This gives the first conclusion.
+
+The next $r-3$ rows contain at most $(r-3)a/r$ points. Beyond them there are at most $\max\{M-(r+1)a,0\}$ further points, since $(r+1)a\notin B$. Combining these estimates with $r|B|\le M-a$ from Lemma~\ref{lem:early} gives the second conclusion.
+\end{proof}
+
+\begin{proposition}\label{prop:four-far}
+Let $E\subseteq[M]$ be strong through four, and let $a\in E$ satisfy $151a\le M$. Then
+\[
+ |E\cap(a,M]|\le \frac{799}{4000}M.
+\]
+\end{proposition}
+\begin{proof}
+Put $J=\lfloor M/a\rfloor$, $U=a\lfloor J/4\rfloor$ and $B=E\cap(a,M]$. Let $R$ be the residue set of $B$ modulo $a$, and write $p=|R|$. Among rows $[ia,(i+1)a)$ below $U$ take the indices in
+\[
+ [1,\lfloor S/6\rfloor)\ \cup [\lceil67J/500\rceil,\lfloor S/4\rfloor)\ \cup [\lceil201J/1000\rceil,\lfloor J/4\rfloor),
+\]
+where $S=J-\lfloor J/4\rfloor$. Their number $g$ satisfies $201J/1000\le g\le J/4$. Summing the interval lengths gives $g\ge91J/400-6$, which suffices for $J\ge230$. Substitution in the three floor formulas gives the inequality for each $151\le J<230$. Let $D$ be the union of the residues occupied in these rows and put $d=|D|$.
+
+For $u,v\in D$, let $e(u,v)$ count the initial consecutive terms of $v-u,v-2u,v-3u$ lying outside $R$. Then $e(u,v)+e(v,u)\ge3$. A failure would supply $v-ju,u-kv\in R$ for some $j,k\ge1$ with $j+k\le4$. These two residues, together with $j-1$ copies of $u$ and $k-1$ copies of $v$, sum to zero. Averaging in $u$ gives, when $d>0$, a $c\in D$ with $\sum_v e(c,v)\ge3d/2$. Put $F_j=\bigcup_{i=0}^j(R+ic)$. For $1\le j\le3$, each $v\in D$ with $e(c,v)\ge j$ lies in $R$ and misses $F_{j-1}+c$. These counts are nonincreasing in $j$, so $|F_j|\ge p+jd/2$ for all $0\le j\le3$.
+
+Take $b\in B$ in the retained rows with residue $c$. Put $n=\lfloor((J-\lfloor J/4\rfloor)a)/b\rfloor=4q+t+1$ with $0\le t\le3$. Then
+\[
+ (q+1)b\le (J-g)a,\qquad (3q+t)b\ge402Ja/1000 .
+\]
+In the first range $n\ge6$ and $7(3q+t)\ge4(n+1)$. In the second range $n\ge4$ and $b\ge67Ja/500$. In the third range $n\ge3$ and $b\ge201Ja/1000$.
+
+Above $U$, arrange $n$ consecutive blocks of length $b$ in $q$ groups of four and one group of $t+1$. They fit below $(J+1)a$ after each translation by $0,\ldots,a-1$. In a group of $j+1$ blocks, a class modulo $b$ has an available position, on average, in $b|F_j|/a$ cases. At most $b/4$ classes contain a selected point. The available classes left empty each require a distinct missing position in that group. Put $u=a-4p$ and write $H_0,H_1$ for the numbers of missing available positions below and above the cut at $U$, respectively. Counting the unavailable residues in each retained row gives
+\[
+  4H_0+gu\ge g(a-4d).
+\]
+Averaging over the high groups gives
+\[
+ 4H_1+(J-g)u\ge \frac{(3q+t)b}{2a}\,4d\ge (201J/1000)4d.
+\]
+When $d=0$ the latter inequality holds immediately. Since $H_0+H_1+|B|=Jp$, addition yields $4|B|\le799Ja/1000\le799M/1000$.
+\end{proof}
+
+
+\begin{proposition}\label{prop:four-middle}
+For a set $E\subseteq[M]$ strong through four and $a\in E$ with $11a\le M$,
+\[
+ |E\cap(a,M]|\le \left(\frac15-\frac1{40000000}\right)M.
+\]
+Consequently, for every $d\ge1$ and sufficiently large $M$, a $4$-admissible set $A\subseteq[M]$ with $M\in A$ and $|A|>\lceil M/5\rceil$ contains a set $E$ strong through four whose minimum $a$ satisfies
+\[
+ d(|A\setminus E|+1)\le M,\qquad 5\le\lfloor M/a\rfloor\le10,
+ \qquad a<10^7(M-5a).
+\]
+\end{proposition}
+\begin{proof}
+Proposition~\ref{prop:four-far} treats $J\ge151$. For $11\le J\le150$, write $M=(J+v)a$, let $X_i$ be $4/a$ times the occupancy of row $i$, and set $C_j=\sum_{i<j}X_i$. Thus $C_1=0$, $0\le X_i\le1$, and $0\le v<1$. For a window of $L$ rows starting at $s>i$ put $S=L-1$. A root in row $i$ has $y=b/a\in[i,i+1]$, and $n=\lfloor S/y\rfloor$ high blocks of length $b$ fit after reserving $a$ positions for translations. For integers $\lfloor S/(i+1)\rfloor\le n\le\lfloor S/i\rfloor$ define
+\[
+ y_n=\max\{i,S/(n+1)\},\qquad
+ w_1=\frac{71}{100}\min_n y_n\lfloor n/2\rfloor,\qquad
+ w_2=\frac12\min_n y_n\bigl(n-\lceil n/4\rceil\bigr).
+\]
+For each of these two weights,
+\[
+ C_{s+L}-C_s+w_j X_i\le L .
+\]
+For $w_2$, count the missing positions in groups of at most four high blocks as in Proposition~\ref{prop:four-far}. For $w_1$, form pairs of blocks. In the digraph on the occupied source offsets $D$, an edge from $u$ to $v$ means that $v-u$ lies in the residue set $R$. A directed cycle of length at most four would give a forbidden zero sum. The outdegree bound of Ismailescu, Lee and Yang gives a vertex of outdegree at most $29|D|/100$. Translation by this vertex adds at least $71|D|/100$ new residues to $R$ \cite[Theorem~1.2]{ily}. In either grouping, each lost class supplies a distinct hole. The unoccupied residue capacity $a-4|R|$ is nonnegative, and the total length of one block from each group is at most $La$. This gives the displayed inequality even for a partially filled residue pool.
+
+The other constraints are the endpoint, adjacent-row, and two-band estimates in the proof of Lemma~\ref{lem:five}, applied with four summands and translation gain $71/100$. For each $J$, the source provides a nonnegative rational combination of the constraints yielding
+\[
+ C_{J+1}\le (7999999/10000000)(J+v).
+\]
+To verify a combination, add its weighted inequalities. An unmatched positive coefficient on $C_k-C_j$ is bounded using $C_k-C_j\le k-j$, and an unmatched negative coefficient uses $C_k-C_j\ge0$. The rational weights in the declarations \code{four_ratio_11} through \code{four_ratio_150} are checked by polynomial normalization. Among these 140 combinations the smallest remaining allowance in units of $a/4$ is $1285981/800000000$, at $J=53$. This proves the first assertion.
+
+For the second, apply Theorem~\ref{thm:removal} with a deletion allowance small enough that $(10^9+d)(|A\setminus E|+1)\le M$. The lower-third estimate of this section gives $3a\le M$ for $a=\min E$. Write $c=|A\setminus E|$, $B=E\setminus\{a\}$. Then $M\le5(|B|+c+1)$. The first assertion excludes $11a\le M$. If $10^7(M-5a)_+\le a$, Proposition~\ref{prop:three-rows} would give $6a\le 2\cdot10^8(c+1)$, contradicting $M<11a$ and the deletion bound. This proves all the restrictions.
+\end{proof}
+
+There is also a sharper general estimate for two overlapping rows. Suppose $r\in\{3,4\}$ and $D\subseteq[W]$ consists of offsets for which $b+x,2b+x\in E$. With $p=2r-1$ and $s=r^2+r-1$, for every integer $k\ge0$,
+\[
+ s|D|\le pW+sk+s\lfloor W/2^k\rfloor.
+\]
+To see this, write $F(t)=|D\cap[1,t]|$ and $H=|D\cap(t/2,t]|$. At its least member $y$, this upper slice has $r(H-1)+1\le y$ by the lifting argument of Section~\ref{sec:twoheights}, and $H\le t-y+1$. Hence $(r+1)H\le t+r$. If $x$ is the largest member at most $t/2$, at most $x/r$ upper-slice members can lie in $(x,2x]$, by the same projection at $x$. The point $2x$ is absent because $b+x$ divides $2b+2x$. Thus $rH+(2r-1)x\le rt$. Adding $r-1$ copies of the first inequality to the second gives $sH+px\le pt+r(r-1)$. Since $F(t)=H+F(x)$ and $x\le t/2$, iteration gives the assertion. If the lower half is empty, its contribution is zero. The leading coefficients $p/s$ are $5/11$ and $7/19$.
+
+
+\begin{proposition}\label{prop:four-finish}
+Let $a\in E\subseteq[M]$, where $E$ is strong through four, $a\ge10^{15}$, and $5\le\lfloor M/a\rfloor\le10$. Then
+\[
+  4\,|E\cap(a,M]|\le(7999999/10^7)M.
+\]
+In particular $F_4(N)=\lceil N/5\rceil$ for all sufficiently large $N$.
+\end{proposition}
+\begin{proof}
+Put $B=E\cap(a,M]$, $M=Ja+W$, and $v=W/a$. Write $C$ for the residues of $B$ modulo $a$ and put $D=C\cup(C+C)$. None of the sums of one through four members of $C$ is zero. In a grid with $m$ cells per row put
+\[
+ I_t=\{n:(m+t)a\le mn<(m+t+1)a\},\quad
+ x_t=4|B\cap I_t|/a.
+\]
+Let $P_h,U_h$ denote $4/a$ times the numbers of elements of $C,D$ whose least residues belong to $[ha/m,(h+1)a/m)$. Write $P=\sum_hP_h$. Then $P\le1$, $x_t\le P_{t\bmod m}$ and each coordinate is at most $4/m+4/a$. If $e=\lfloor mv\rfloor$, the final row vanishes above $e$, and $x_{(J-1)m+e}\le4(v-e/m)+4/a$. All cells use the displayed half-open convention.
+
+The adjacent-row and high-block inequalities from Proposition~\ref{prop:four-middle} apply to fractional source and target intervals. For a target of length $(1+S)a$, let $H$ be its normalized number of available positions and $X$ its occupancy. For a source of population $d$ with $b/a\in[l,h)$, define
+\[
+ w=\min_{\lfloor S/h\rfloor\le n\le\lfloor S/l\rfloor}
+       \max\{l,S/(n+1)\}\,G(n).
+\]
+Pairs of blocks give $K=S/2$, $G(n)=71\lfloor n/2\rfloor/100$. Groups of at most four give $K=S$, $G(n)=(n-\lceil n/4\rceil)/2$. In either case $X-H+KP+wd\le K$. Indeed, at a secondary root in the source there are $\lfloor Sa/b\rfloor$ blocks. Averaging over the $a$ starting offsets counts the missing classes, and $P\le1$ absorbs the unused capacity. At $J=9$ use $m=3$ and at $J=10$ use $m=2$. A nonnegative rational combination for each of the five terminal cells gives $\sum_t x_t\le(7999999/10^7)(J+v)$.
+
+For $5\le J\le8$, a nonempty $I_t$ supplies the additional divisor $b=\min(B\cap I_t)$. If two selected numbers in cells $i<j$ are congruent modulo $b$, their difference is a positive multiple of $b$. Writing $d=j-i$, this is impossible when
+\[
+ \left\lfloor\frac{d}{m+t}\right\rfloor
+     <1+\left\lfloor\frac{d-1}{m+t+1}\right\rfloor .
+\]
+For any set $H'$ of cells with indices at least $t$ satisfying this test pairwise, all its selected integers project injectively. At most one is the divisor $b$, and the others occupy at most $b/4$ residues. Counting the points of $I_t$ from its least member gives $b/a\le1+(t+1)/m-x_t/4+1/a$. Consequently,
+\[
+ \sum_{i\in H'} x_i+x_t/4\le1+(t+1)/m+5/a.
+\]
+The same $b$ gives two prefix estimates. Through an endpoint $L\ge3b$, Lemma~\ref{lem:early} bounds four times the count including $b$ by $L-b+4$. For $L\le3b$, the union of the offsets of the two rows has size at most $b/4$. Their intersection is a set of common offsets bounded by the preceding overlap inequality with $r=4$, $W'=(L-2b)_+$ and $k=60$. This gives an upper bound $b+28W'/19+4(61+\lfloor W'/2^{60}\rfloor)$ for four times the count. In the four prefix tests used here the normalized rounding error is at most $10^{-10}$.
+
+It remains to record the constraints linking residue cells. Since $D$ and $-D$ are disjoint, $U_h+U_{m-1-h}\le4/m+4/a$ by reflecting the latter cell into the closure of the former. For offset-cell sets $I,K$, let $O$ contain $I$, $K$, and the cells $i+j,i+j+1$ modulo $m$ for all $i\in I,j\in K$. Adjoining zero to the two subsets of $C$, unique representation of zero gives
+\[
+ \sum_{i\in I}P_i+\sum_{j\in K}P_j\le\sum_{h\in O}U_h .
+\]
+For a cyclic arc $I$ of $k$ cells with $2k\le m$, lift its occupied residues to a half-open interval of length at most $a/2$. A set of $s>0$ integers has at least $2s-1$ twofold sums, as seen from its least and greatest translates. Reduction modulo $a$ is injective on these sums. Thus $2\sum_{i\in I}P_i\le\sum_{h\in O'}U_h+4/a$ for the arc $O'$ of $2k$ possible sum cells.
+
+The 31 endpoint intervals in the table cover $0\le v<1$ for each $J$. Each internal node of a certificate splits on the emptiness of a specified physical cell. At each of the 115 leaves, take the listed nonnegative rational combination of the applicable inequalities. If a coefficient $c_i$ differs from the target coefficient $t_i$, add $\max\{(t_i-c_i)L_i,(t_i-c_i)H_i\}$ to the right side, where $L_i,H_i$ are the coordinate bounds. In the single Lean source each coefficient and each finite compatibility test is evaluated exactly. The resulting bound, including all errors for $a\ge10^{15}$, is $\sum_t x_t\le(7999999/10^7)(J+v)$ in every leaf. This proves the first assertion.
+
+For the extremal conclusion take $d=10^9$ in Proposition~\ref{prop:four-middle}. Its six possible quotients imply $a\to\infty$ with $M$. With $c=|A\setminus E|$ we have $M\le5(|B|+c+1)$ and $c+1\le M/10^9$. These inequalities contradict the strict density gap just proved. The top fifth attains the bound. Passing from the maximum $M$ of a given set to an arbitrary larger ambient endpoint preserves the bound by monotonicity of the ceiling.
+\end{proof}
+
+\section{The sharp bound for five or more summands}\label{sec:large}
+The lower-third localization gives a complete argument for infinitely many fixed arities. We first use a single pair of adjacent blocks. For the smaller values of $r$ we use several pairs and count the points reachable in a directed graph of differences.
+
+\begin{lemma}\label{lem:early}
+Let $E\subseteq[M]$ be strong through $r\ge1$. If $a\in E$, $3a\le M$, and $B=E\cap(a,M]$, then $r|B|\le M-a$.
+\end{lemma}
+\begin{proof}
+Write $M=Ja+W$, $0\le W<a$. Let $R$ be the offsets of $B$ modulo $a$ in $[1,a-1]$. A multiple of $a$ cannot belong to $B$. Put $p=|R|$, so $rp\le a$ by Proposition~\ref{prop:residue}. Write $S_i=\{y\in R:ia+y\in E\}$, $1\le i\le J$, and $h=p-|S_1|$. The first $J-2$ rows contain at most $(J-2)p-h$ points.
+
+If $S_1\cap[1,W]$ is empty, then $|S_J|\le h$ and $r|S_{J-1}|\le a$. Otherwise let $x$ be the greatest point of this intersection and set $b=a+x\in E$. At most $h$ elements of $S_J$ exceed $x$, since each such offset is absent from $S_1$. Put $L'=S_J\cap[1,x]$. The sets $L'$ and $x+S_{J-1}$ are disjoint and lie in $[1,b-1]$. After translation by $Ja$ modulo $b$, all of their elements are residues of selected points above $b$. Indeed $Ja+(x+y)\equiv(J-1)a+y\pmod b$, and the last two rows are above $b$ since $J\ge3$. Proposition~\ref{prop:residue} at $b$ gives $r(|S_{J-1}|+|L'|)\le b$. In both cases we have
+\[
+ r(|S_{J-1}|+|S_J|)\le a+W+rh .
+\]
+Adding the first $J-2$ rows gives $r|B|\le (J-2)rp+a+W\le M-a$.
+\end{proof}
+
+\begin{lemma}\label{lem:longtail}
+Let $E\subseteq[M]$ be strong through $r\ge12$. If $a\in E$ and $12a\le M$, then
+\begin{equation}\label{eq:long}
+ 12r\,|E\cap(a,M]|\le 11M .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $B=E\cap(a,M]$, $R=B\bmod a$, $p=|R|$, and $J=\lfloor M/a\rfloor\ge12$. The assertion is immediate if $B$ is empty. Otherwise $rp+1\le a$, so $a\ge13$. Among the integers of $[a,(J+1)a)$ with residue in $R$, exactly $H=Jp-|B|$ are missing from $B$.
+
+Put $m=\lceil J/12\rceil$, $L=\lceil Ja/6\rceil$, and $U=L+ma$. Then $J\le12m$, $6m+1\le J$, and $6L\le Ja+5$. Hence $3U\le Ja$. Let $D$ be the residues occupied by $B$ in $[L,U)$, let $d=|D|$, and partition $H=H_0+H_1$ at $U$, with $H_0$ counting the holes below $U$. Each class in $R\setminus D$ supplies $m$ holes in $[L,U)$, so
+\begin{equation}\label{eq:lowholes}
+ Jr(p-d)\le12rH_0 .
+\end{equation}
+
+If $d>0$, draw the arc $c\to v$ on $D$ whenever $v-c\in R$. The one- and two-summand exclusions at $a$ give $0\notin R$ and $R\cap(-R)=\varnothing$. At most one arc lies on each unordered pair. Choose $c\in D$ of outdegree at most $(d-1)/2$. At least $d/2$ distinct differences $v-c$ for $v\in D$ lie outside $R$. Therefore $F=R\cup(R-c)$ satisfies $2|F|\ge2p+d$.
+
+Choose $b\in B\cap[L,U)$ with residue $c$. For each $0\le t<a$, pair each integer $n\in[U+t,U+t+b)$ with $n+b$. All these positions for a fixed $t$ are distinct, exceed $b$, and are less than $(J+1)a$, since $3U\le Ja$. The pair contains an allowed residue modulo $a$ precisely when $n\bmod a\in F$. Its residue modulo $b$ is unique within the block. At most $b/r$ residues can have an occupied pair, by Proposition~\ref{prop:residue} at $b$. Each other allowed pair accounts for a distinct hole among $H_1$. Summing over $t$, each of the $b$ offsets from the start makes one complete turn modulo $a$, giving
+\[
+ rb|F|\le a(rH_1+b).
+\]
+Consequently $b(2rp+rd-2a)\le2arH_1$. Since $6b\ge Ja$, we obtain $J(2rp+rd-2a)\le12rH_1$, also when the left side is nonpositive. If $d=0$, this last inequality holds directly from $rp\le a$.
+
+Adding \eqref{eq:lowholes} gives $J(3rp-2a)\le12rH$. Substituting $H=Jp-|B|$ yields
+\[
+ 12r|B|\le9Jrp+2Ja\le11Ja\le11M.\qedhere
+\]
+\end{proof}
+
+\begin{lemma}\label{lem:ball}
+Let $R$ be a finite subset of an abelian group in which no sum of one through seven terms of $R$ vanishes. For every nonempty $D\subseteq R$ there exists $c\in D$ with
+\[
+ 9|R\cup(R-c)|\ge9|R|+7|D|.
+\]
+\end{lemma}
+\begin{proof}
+Join $x$ to $y$ in $D$ when $y-x\in R$. We first prove that some vertex has outdegree at most $2|D|/9$. Suppose otherwise and take a counterexample $D$ of least order $n$. Some $v\in D$ has more than $2n/9$ inneighbors, since total indegree equals total outdegree. Let $B_j$ consist of the points $x\in D$ for which $x-v$ is a sum of at most $j$ elements of $R$, allowing the empty sum. For $j\le6$ the set $B_j$ contains $v$ and is disjoint from its inneighbors. Otherwise appending $v-x$ to a representation of $x-v$ would give a forbidden zero sum. In particular $B_j$ is a proper subset of $D$.
+
+For $j<6$ choose a vertex of $B_j$ with outdegree in $B_j$ at most $2|B_j|/9$, by minimality. All its outneighbors in $D$ belong to $B_{j+1}$. At least $2(n-|B_j|)/9$ are new. Induction gives
+\[
+ n-|B_6|\le (7/9)^6 n < 2n/9,
+\]
+where $7^6=117649<118098=2\cdot9^5$. The inneighbors of $v$ exceed this complement, a contradiction. At the resulting vertex $c$, at least $7|D|/9$ elements $y\in D$ have $y-c\notin R$. These differences are distinct and lie in $R-c$.
+\end{proof}
+
+\begin{lemma}\label{lem:sevenrows}
+Suppose that $7\le r\le11$, $E\subseteq[M]$ is strong through $r$, and $a\in E$ satisfies $7a\le M$. Then
+\begin{equation}\label{eq:seven}
+ 125r\,|E\cap(a,M]|\le109M .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $B=E\cap(a,M]$, $R=B\bmod a$, $p=|R|$, and $J=\lfloor M/a\rfloor$. We count available positions in $[a,(J+1)a)$ at residues of $R$. Exactly $H=Jp-|B|$ are missing.
+
+Choose an integer $m\ge1$ and a real number $\eta>0$ satisfying
+\[
+ 3m+3\le J,\qquad \eta\le m,\qquad
+ \gamma:=9\eta/7\le(J-m-1)/4,\qquad 16\gamma\le9J.
+\]
+Put $U=(m+1)a$, and let $D$ be the $d$ residues occupied in $[a,U)$. Write $H_0$ and $H_1$ for the missing positions below and at or above $U$, respectively. Since each residue in $R\setminus D$ misses $m$ positions, $7\gamma r(p-d)\le9rH_0$.
+
+For $d>0$ take $c$ from Lemma~\ref{lem:ball}, write $F=R\cup(R-c)$, and choose $b\in B\cap[a,U)$ with residue $c$. Put $S=J-m-1$ and $q=\lfloor Sa/(2b)\rfloor$. Then $q\ge1$ and $qb\ge Sa/4\ge\gamma a$. For each $0\le t<a$ take $q$ successive disjoint pairs of adjacent blocks of length $b$, starting at $U+t$. They lie strictly above $b$ and below $(J+1)a$. In each pair compare points separated by $b$. As in Lemma~\ref{lem:longtail}, summing over $t$ counts $qb|F|$ allowed residues with multiplicity. For fixed $t$ the disjoint pairs charge each hole at most once. Thus
+\[
+ rqb|F|\le a(rH_1+qb).
+\]
+Using $9|F|\ge9p+7d$ gives $\gamma(9rp+7rd-9a)\le9rH_1$. The inequality holds directly when the bracket is nonpositive, in particular when $d=0$. Adding the bound for $H_0$ gives $\gamma(16rp-9a)\le9rH$. Since $rp\le a$ and $16\gamma\le9J$, subtraction from the padded capacity yields
+\begin{equation}\label{eq:padded}
+ r|B|\le(J-16\gamma/9)rp+\gamma a\le(J-\eta)a .
+\end{equation}
+This estimate also holds for any subset of the tail contained in the same padded interval, using the residues of the whole tail as $R$.
+
+For $J\ge7$, $J\ne8$, take $\eta=16J/125$ and $m=\lceil\eta\rceil$. The four inequalities above follow directly at $J=7,9,10$. For $J\ge11$, use $125m\le16J+124$. In particular $875(J-m-1)\ge763J-1743\ge576J$, giving the bound for $\gamma$. Equation~\ref{eq:padded} now gives $125r|B|\le109Ja$.
+
+For $J=8$ use $m=\eta=1$ to get $r|B|\le7a$. Put $W=M-8a$, and apply the $J=7$ bound to the portion below $8a$. The point $8a$ is excluded by divisibility, so $125r|B|\le763a+125rW$. If $109W\ge3a$, the bound $r|B|\le7a$ gives \eqref{eq:seven}. If $109W<3a$, the second bound does so, since $r\le11$ and $1266W\le109a$. 
+\end{proof}
+
+\begin{lemma}\label{lem:six}
+Suppose that $E\subseteq[M]$ is strong through six, $a\in E$, and $6a\le M$. Then
+\begin{equation}\label{eq:six}
+ 6000|E\cap(a,M]|\le857M .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Use $B,R,p,J$ as in Lemma~\ref{lem:sevenrows}, write $M=(J+v)a$, $0\le v<1$, and put $z=3/4$. The ball argument of Lemma~\ref{lem:ball}, with outdegree threshold $|D|/4$, gives $|R\cup(R-c)|\ge p+z|D|$. Indeed the complement after five steps has size at most $(3/4)^5|D|<|D|/4$.
+
+Set $Y=6|B|/a$. The proof of \eqref{eq:padded}, with $\gamma=\eta/z$, now gives $Y\le J-\eta$ whenever
+\[
+ 3m+3\le J,\qquad \eta\le m,\qquad 4\gamma\le J-m-1,\qquad (1+z)\gamma\le J .
+\]
+For $J\ge25$ choose $\eta=143J/1000$ and $m=\lceil\eta\rceil$. The bounds $1000m\le143J+999$ and $J\ge25$ give all four inequalities. This proves \eqref{eq:six} in that range.
+
+For $6\le j\le24$ use the weights $w_j$ in the table below. A valid integer $m$ is obtained by maximizing $\min(16m,3(j-m-1))$ subject to $3m+3\le j$. The tabulated maximum is $16w_j$.
+\[
+\begin{array}{c|rrrrrrrrrr}
+j&6&7&8&9&10&11&12&13&14&15\\
+16w_j&12&15&16&18&21&24&27&30&32&33\\ \hline
+j&16&17&18&19&20&21&22&23&24\\
+16w_j&36&39&42&45&48&48&51&54&57
+\end{array}
+\]
+At $J=6$, the estimates $Y\le 21/4$ and $Y\le J+v-1$ from Lemma~\ref{lem:early} give $Y/(J+v)\le21/25$. At $J=7$ and $11\le J\le24$, the padded bound also applies to $B\cap[a,Ja)$. Since $Ja$ is excluded and the portion after it has at most $va$ points, we have
+\[
+ Y\le J-w_J,\qquad Y\le J-1-w_{J-1}+6v .
+\]
+Taking weights $6/7$ and $1/7$ shows $Y\le6(J+v)/7-5/112$, as $w_{J-1}+6w_J-(J-1)\ge5/16$ for these $J$. This gives \eqref{eq:six} since $J+v<25$ and $6/7-857/1000=1/7000$.
+
+It remains to treat $J=8,9,10$. Write $X_i=6|B\cap[ia,(i+1)a)|/a$ for $1\le i\le J$. We have $0\le X_i\le1$ and the endpoint inequality $E_0\colon X_J\le6v$. For $s=i+1$ the inequality $A_{i,L}$ is
+\[
+ \sum_{j=s}^{s+L-1}X_j+wX_i\le L .
+\]
+Here $w=z u$, where $u$ is a uniform lower bound for $qb/a$ over roots $b$ in row $i$, and $q=\lfloor (L-1)a/(2b)\rfloor$. To verify the inequality, apply the expansion to the distinct offsets in row $i$ and select $b$ in the resulting class. In the $L$ high rows compare $q$ pairs of blocks with a common shift. With $P=6p/a$, the normalized number of holes is at least $u(P+zX_i-1)$, including the case where this quantity is nonpositive. The high rows have capacity $LP$, so the conclusion follows from $P\le1$ and $u\le L$. An empty source row gives the inequality directly. If $2q_0(i+1)\le L-1$, $q_0\ge1$, then
+\[
+ qb/a\ge\max\{q_0 i,(L-1)q_0/(2(q_0+1))\}.
+\]
+This gives the following weights, in the order $(i,L)=(1,6),(1,7),(1,8),(1,9),(2,7),(2,8)$:
+\[
+ 15/16,\quad 9/8,\quad21/16,\quad2,\quad3/2,\quad3/2.
+\]
+
+At $J=8$ and $v\le1/2$ we also use
+\[
+ C_0\colon\quad \sum_{j=3}^8X_j+\tfrac32(X_2+X_8)\le\tfrac{15}2 .
+\]
+In row two restrict the source to offsets at most $va$. Its normalized size is at least $X_2+X_8-P$, since larger offsets are disjoint from those in row eight. A root in this source satisfies $2a\le b\le(2+v)a$. One pair, with a full period for shifts, fits in the six high rows. The previous argument with $u=2$ gives $C_0$. The statement for an empty source follows from $X_2+X_8\le P$. For $v>1/2$ the padded bound $Y\le7$ already gives \eqref{eq:six}.
+
+For completeness the following rational combinations give the remaining arithmetic. The rightmost column is a lower bound for $6J/7-(\sum_iX_i-6v/7)$. Each row means to add the indicated multiples of the inequalities and bound every unused coefficient using $0\le X_i,v\le1$.
+\begin{center}\small
+\begin{tabular}{@{}clc@{}}\toprule
+$J$ & Combination & Margin \\ \midrule
+$8$ & $\frac{41}{210} A_{1,6}+\frac{61}{84} A_{1,7}+\frac{11}{210} C_0+\frac17 E_0$ & $11/140$ \\[2pt]
+$9$ & $\frac1{15} A_{1,7}+\frac{74}{105} A_{1,8}+\frac{16}{105} A_{2,7}+\frac17 E_0$ & $3/35$ \\[2pt]
+$10$ & $\frac12 A_{1,9}+\frac13 A_{2,8}+\frac17 E_0$ & $3/14$ \\ \bottomrule
+\end{tabular}\end{center}
+Every margin exceeds $(J+v)/7000$. This finishes the proof.
+\end{proof}
+
+\begin{lemma}\label{lem:five}
+Let $E\subseteq[M]$ be strong through five and let $a\in E$ satisfy $5a\le M$. Then
+\[
+ 100000\cdot5\,|E\cap(a,M]|\le83333M .
+\]
+\end{lemma}
+\begin{proof}
+Write $B=E\cap(a,M]$, $M=Ja+W$, $0\le W<a$, $v=W/a$ and $R=C_a$. Let $S_i=\{y:0\le y<a,\ ia+y\in B\}$, $X_i=5|S_i|/a$ and $P=5|R|/a$. Thus $0\le X_i\le P\le1$. The argument of Lemma~\ref{lem:ball}, with outdegree threshold $5/18$ and four growth steps, applies because $13^4\le5\cdot18^3$. For every nonempty $D\subseteq R$ some $c\in D$ satisfies $|R\cup(R-c)|\ge|R|+z|D|$, where $z=13/18$.
+
+Suppose first that $J\ge60$. Take $m=\lceil167J/1000\rceil$, $S=J-m-1$ and $\gamma=3006J/13000$. For a chosen root $b$ in the first $m$ rows put $n=\lfloor Sa/(2b)\rfloor$. Since $5(m+1)\le J$, we have $n\ge2$. Thus $Sa<2(n+1)b\le3nb$. The inequalities $3\gamma\le S$, $z\gamma=167J/1000\le m$ and $(1+z)\gamma\le J$ hold for $J\ge60$. The averaging argument of \eqref{eq:padded}, with $nb\ge\gamma a$, gives $5|B|\le(1-167/1000)Ja$. This proves the stated inequality in this range.
+
+For the finite range we describe the inequalities and the check in the accompanying Lean source. The integers $a$ and the row cardinalities remain arbitrary. Write $X(s,L)=\sum_{j=s}^{s+L-1}X_j$. For $i<s$, each of the following estimates applies when the stated parameters exist.
+\begin{align}
+ X(s,L)+zuX_i &\le L,\label{eq:five-full}\\
+ X(s,L)+zu(X_i+X_J)&\le L+zu,\label{eq:five-short}\\
+ X(s,2i)+ziX_i&\le2i+1.\label{eq:five-packet}
+\end{align}
+For \eqref{eq:five-full}, choose $n_0\ge1$ with $2n_0(i+1)\le L-1$, and take $u\le\max\{n_0i,(L-1)n_0/[2(n_0+1)]\}$. As in Lemma~\ref{lem:six}, at least $n_0$ pairs fit and their total length in units of $a$ is at least $u$. The finite check always takes $0\le u\le L$. For \eqref{eq:five-short}, take $n\ge1$ with $2n(i+v)+1\le L$ and $u\le ni$. Use the part of row $i$ with offsets at most $W$, of normalized size at least $X_i+X_J-P$. Every such root fits $n$ pairs.
+
+For \eqref{eq:five-packet}, take $D=S_i\bmod a$ and choose an expanding offset $x$ with $b=ia+x\in B$. Split the $2i$ higher rows into two intervals of length $U=ia$. Measure residues modulo $b$ from $(s+i)a$. A permitted offset $t$ in the first interval has address $t+x$, while a permitted offset in the second has its original address. Reduction of these addresses modulo $U$ covers $i|R\cup(R-x)|$ positions, since $U$ is a multiple of $a$. All the initial addresses lie in $[0,b)$, so at least that many distinct addresses are available modulo $b$. There are at most $b/5$ occupied addresses. Each available address outside the occupied set gives a distinct missing permitted position among the $2i$ rows. With $b<(i+1)a$ and $P\le1$, this gives \eqref{eq:five-packet}. For an empty source row the estimate follows from $X_j\le1$.
+
+Two additional inequalities use the greatest offset $x\in S_1$ with $x\le W$. They are
+\begin{align}
+ X_s+X_{s+1}+X_1+X_J&\le3+v\qquad (2\le s<J),\label{eq:five-edge}\\
+ X_{J-1}+X_J+X_1&\le2+v.\label{eq:five-last}
+\end{align}
+For $b=a+x$, the sets $x+S_s$ and $S_{s+1}\cap[0,x]$ are disjoint inside $[0,b)$. Each is a translate of occupied residues modulo $b$. The remaining offsets of $S_{s+1}$ are disjoint from $S_1\cap[0,W]$, whose normalized size is at least $X_1+X_J-P$. This gives \eqref{eq:five-edge}. When $s+1=J$, the remaining offsets are disjoint from all of $S_1$, proving \eqref{eq:five-last}. If the first row has no offset at most $W$, then $S_1$ and $S_J$ are disjoint and the same inequalities follow from $X_j\le P$.
+
+The estimate for the first five rows is
+\begin{equation}\label{eq:five-first}
+ X(1,5)\le499/100.
+\end{equation}
+Put $h=5-X(1,5)$ and let $d=5|S_1\cap[0,a/2]|/a$. Pairing over rows two through five with these small source offsets gives $X(2,4)+zd\le4$, hence $zd\le h$. If $h<1/100$, the first row has an offset $x$ with $a/2<x\le9a/10$. Indeed the normalized count of offsets greater than $9a/10$ is at most $1/2$, while $X_1\ge1-h$. The normalized count of offsets in the lower half of the second row is at most $d+P-X_1$. At the root $a+x$, the upper half of the second row and the whole third row have disjoint addresses, since adding $x$ to an upper-half offset gives a number greater than $a$. Thus
+\[
+ 2-h-(d+P-X_1)\le 1+x/a\le19/10 .
+\]
+Since $P-X_1\le h$ and $d\le h/z$, this gives $h\ge1/[10(2+1/z)]>1/100$, a contradiction.
+
+For $5\le J\le59$ combine \eqref{eq:five-full}--\eqref{eq:five-first} with $X_J\le5v$, $X(1,J)\le J-1+v$ from Lemma~\ref{lem:early}, and the bounds on $X_i$. The file checks
+\[
+ 100000\,X(1,J)\le83333(J+v)
+\]
+for all 55 integers, splitting $0\le v\le1$ at $1/2$ only for $J=6,8$. For example, at $J=5$ the bounds $X(1,5)\le4+v$ and $X(1,5)\le499/100$ with respective weights $5/6$ and $1/6$ give $X(1,5)\le5(5+v)/6-1/600$. At $J=7$ the five inequalities are \eqref{eq:five-full} at $(i,s,L,u)=(1,3,5,1)$, \eqref{eq:five-edge} at $s=2,4$, \eqref{eq:five-last}, and \eqref{eq:five-packet} at $(i,s)=(2,3)$. Their respective multipliers $31,43,56,56,99$, divided by $186$, give a margin of $79/3348$ below $5J/6$ for $X(1,J)-5v/6$ after bounding the unused coefficients by $0\le X_i,v\le1$. In the other cases each declaration named \code{five_case_} followed by its row count gives the selected inequalities and reconstructs their rational linear implication inside Lean. This completes the finite range.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mainlarge}]
+Proposition~\ref{prop:four-finish} proves the case $r=4$. Fix $r\ge5$. Suppose there are strict counterexamples for unbounded $N$. Pass to $M=\max A$. Then $M\to\infty$ and $|A|>\lceil M/(r+1)\rceil$. By Theorem~\ref{thm:removal} there are strong subsets $E\subseteq A$ losing $o(M)$ members. The lower-third conclusion in Section~\ref{sec:dispersed} gives a member at most $M/3$. Take $a=\min E$ and $B=E\setminus\{a\}$. We have $|B|\ge M/(r+1)-o(M)$. By Lemma~\ref{lem:early}, $a\le M-r|B|\le M/(r+1)+o(M)$. If $r\ge12$ then $12a\le M$ eventually. Lemma~\ref{lem:longtail} gives $|B|/M\le11/(12r)<1/(r+1)$. If $7\le r\le11$ then $7a\le M$ eventually. Lemma~\ref{lem:sevenrows} gives $|B|/M\le109/(125r)$, and
+\[
+ \frac1{r+1}-\frac{109}{125r}=\frac{16r-109}{125r(r+1)}>0 .
+\]
+For $r=6$ the early bound similarly gives $6a\le M$ eventually. Lemma~\ref{lem:six} gives $|B|/M\le857/6000<1/7$, with gap exactly $1/42000$. For $r=5$ we have $5a\le M$ eventually. Lemma~\ref{lem:five} gives $|B|/M\le83333/500000<1/6$, with gap $1/1500000$. In every case the tail estimate contradicts the lower bound for $|B|/M$. For the top interval, admissibility and the matching cardinality were established in Section~1.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:all}]
+The empty-sum case gives $F_0(N)=0$. The decomposition into chains with a common odd part gives $F_1(N)=\lceil N/2\rceil$. For $r=2$ the assertion follows from Bedert's theorem \cite{bedert}. For $r=3$, Section~\ref{sec:dispersed} bounds $4F_3(N)-N$ uniformly by excluding all sufficiently large records with more than $\lceil N/4\rceil$ elements. Finally, fix $r\ge4$ and take $N_0(r)$ from Theorem~\ref{thm:mainlarge}. For $N\ge N_0(r)$ rounding costs less than one, and the finitely many smaller $N$ contribute a finite maximum to $C_r$.
+\end{proof}
+
+\section{Formal verification}
+The source \code{Erdos13.lean} contains the declarations below in the namespace \code{Erdos13Proof}. The target \code{GeneralStatement} unfolds to Problem~\ref{prob:general}. The source uses Lean 4.33.1 and the mathlib revision pinned by the cited Formal Conjectures commit \cite{deepmind}. The accompanying archive includes the pinned Lake project. From its root run
+\begin{quote}\small\ttfamily
+lake exe cache get\\
+lake build '+FormalConjectures.ErdosProblems.\guillemotleft13\guillemotright'\\
+lake env lean -j1 -DElab.async=false Erdos13.lean
+\end{quote}
+Lean checked consecutive commands in the single source, saving its state between stages. A fresh Lean process imported the completed module, and the standard \code{leanchecker} replayed it.
+The SHA-256 digest of the checked \code{Erdos13.lean} is
+\begin{quote}\small\ttfamily
+c8aed75be1202ab2ebbfce6dde844e7cc7f8d7b817fabf53cf7c5757f3da5d00
+\end{quote}
+Lean checks that \code{Erdos13Proof.general_solution} has a type definitionally equal to that of \code{Erdos13.erdos_13.variants.general}. The axiom report for the general theorem lists \code{propext}, \code{Classical.choice}, and \code{Quot.sound}.
+{\footnotesize\renewcommand{\arraystretch}{0.89}\begin{longtable}{@{}ll@{}}\toprule
+Mathematical conclusion & Lean declaration \\ \midrule\endfirsthead
+Mathematical conclusion & Lean declaration \\ \midrule\endhead
+Fixed-arity upper bounds & \code{bound_zero}, \code{bound_one}, \code{bound_two} \\
+Admissibility of the top interval & \code{topInterval_admissible} \\
+Oriented pattern in a dense interval & \code{positive_pattern_block} \\
+Deletion of the shorter representations & \code{remove_short_sums} \\
+The sharp near-interval estimate & \code{near_interval_bound} \\
+Unique representation in a sumset & \code{unique_zero_card} \\
+Projection at a strongly admissible root & \code{tail_residue_bound} \\
+Lower-half stability & \code{upper_half_stability} \\
+Reduction to dispersed sets & \code{bound_iff_dispersed} \\
+Two occupied heights & \code{double_row_density} \\
+The intermediate divisor estimate & \code{middle_root_bound} \\
+Positive density in the first third & \code{dispersed_roots_below_third} \\
+Bound at an early selected divisor & \code{early_tail_bound} \\
+Averaged tail estimate & \code{averaged_tail_bound} \\
+Outdegree from short zero-sum exclusion & \code{short_cycle_outdegree} \\
+Tail estimate for seven through eleven & \code{seven_tail_bound} \\
+Tail estimate for six summands & \code{six_tail_bound} \\
+Tail estimate for five summands & \code{five_tail_bound} \\
+Density gap at a small four-summand divisor & \code{four_far_tail} \\
+Loss in the first three rows & \code{three_row_deficit} \\
+Divisors close to $M/(r+1)$ & \code{near_divisor_boundary} \\
+Four-summand bound in the last six quotients & \code{four_short_tail}, \code{four_nine_ten_tail} \\
+Overlap at three and four summands & \code{two_row_overlap} \\
+Projection of compatible cells & \code{compatible_cell_projection} \\
+Descent at three summands & \code{three_small_root_descent} \\
+Exact maximum for $r\ge4$ & \code{four_or_more_extremum} \\
+Lower-third vacancies for three summands & \code{lower_third_core_vacancies} \\
+Vacancies in the first third and quarter & \code{three_core_vacancy_density} \\
+Descent with a short period & \code{three_periodic_descent} \\
+Density gap for a fixed residue support & \code{three_fixed_quotient_gap} \\
+Vacancies below one eighth and one twelfth & \code{three_deep_core_vacancies} \\
+Parity descent at an even divisor & \code{three_parity_record_descent} \\
+Terminal-period bound at a record & \code{three_record_arc} \\
+Odd-divisor profile & \code{three_odd_tail_profile} \\
+Even least retained member & \code{three_record_root} \\
+Separation of the first odd member & \code{three_first_odd_separation} \\
+Odd members in the full interval & \code{three_odd_members_fifth} \\
+Core count at a larger endpoint & \code{three_record_window_budget} \\
+Odd residue bound at the least divisor & \code{three_root_odd_quota} \\
+Nested unit-core interval estimate & \code{three_nested_upper_quota} \\
+Range of the least retained member & \code{three_record_small_range} \\
+Upper counts along tripling walks & \code{three_grid_certificate} \\
+Divisibility of the least member by six & \code{three_records_six_divisible} \\
+Reflection at every early multiple of six & \code{three_six_reflection_gap} \\
+Exact count on three lifted residues & \code{three_fiber_oriented_mass} \\
+Even and odd selected divisors & \code{three_record_two_root_window} \\
+Count from two layers & \code{three_estimate_from_flexible_layers} \\
+Position of the first odd nonmultiple of three & \code{three_record_first_odd_before_139} \\
+Cover by rational rectangles & \code{general_of_shared_mixed_windows} \\
+General statement, all arities & \code{general_solution} \\
+Equivalence with the three-summand case & \code{general_iff_three} \\ \bottomrule
+\end{longtable}}
+The two-summand formalization \cite{plby} includes the formal Kneser theorem of Mantas Bak\v{s}ys and Ya\"el Dillies. Lean checks the five obstructions of Section~\ref{sec:dispersed} by reverse unit propagation in \code{missing_core_83} through \code{missing_core_2687}. The largest checks all 132 pairs of representatives for 43 and 41. Negative clauses exclude divisibilities. Positive clauses require a representative or fix a choice.
+
+\section*{Acknowledgments}
+OpenAI Codex assisted with the mathematical arguments, Lean development, numerical checks and preparation of this manuscript. The finite compatibility arguments in the proofs of Erd\H os Problems 108 and 196 by Jensen Kohlmeyer and Liam Kruer \cite{kohlmeyer108,kohlmeyer196} motivated the use of consistent local choices in Section~\ref{sec:dispersed}.
+
+\enlargethispage{2\baselineskip}
+\begin{thebibliography}{10}
+\bibitem{bedert} B. Bedert, \emph{On a problem of Erd\H os and S\'ark\"ozy about sequences with no term dividing the sum of two larger terms}, 2023. \href{https://arxiv.org/abs/2301.07065}{arXiv:2301.07065}.
+\bibitem{deepmind} Google DeepMind and contributors, \emph{Formal Conjectures}, \code{FormalConjectures/ErdosProblems/13.lean}, revision \code{d15c47a642be}. \href{https://github.com/google-deepmind/formal-conjectures/blob/d15c47a642bebdff9ff0ffced02d8726cb7b7213/FormalConjectures/ErdosProblems/13.lean}{Source of the formal statement}.
+\bibitem{devos} M. DeVos, \emph{A short proof of Kneser's addition theorem for abelian groups}, 2013. \href{https://arxiv.org/abs/1303.3539}{arXiv:1303.3539}.
+\bibitem{dillies} Y. Dillies and B. Mehta, \emph{Formalising Szemer\'edi's regularity lemma in Lean}, ITP 2022, LIPIcs \textbf{237}, 9:1--9:19. \href{https://doi.org/10.4230/LIPIcs.ITP.2022.9}{doi:10.4230/LIPIcs.ITP.2022.9}. \href{https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/Combinatorics/Additive/Corner/Roth.lean}{Formal corners theorem}.
+\bibitem{erdos} P. Erd\H os, \emph{Some problems and results on combinatorial number theory}, 1989, \S8. \href{https://users.renyi.hu/~p_erdos/1989-35.pdf}{Author's reprint}.
+\bibitem{erdos92} P. Erd\H os, \emph{Some of my forgotten problems in number theory}, Hardy--Ramanujan J. \textbf{15} (1992), 34--50. \href{https://doi.org/10.46298/hrj.1992.125}{doi:10.46298/hrj.1992.125}.
+\bibitem{ily} D. Ismailescu, J. Lee and A. Yang, \emph{Outdegree conditions forcing short cycles in digraphs}, 2020. \href{https://arxiv.org/abs/2008.09171}{arXiv:2008.09171}.
+\bibitem{kohlmeyer108} J. Kohlmeyer and L. Kruer, \emph{A counterexample to Erd\H os problem 108 via arc graphs}. \href{https://jenwin.io/papers/erdos108-arc-graphs.pdf}{Authors' manuscript}.
+\bibitem{kohlmeyer196} J. Kohlmeyer and L. Kruer, \emph{Erd\H os 196: A permutation of the natural numbers with no monotone four-term arithmetic progression}. \href{https://jenwin.io/papers/erdos-196.pdf}{Authors' manuscript}.
+\bibitem{plby} Contributors to \code{plby/lean-proofs}, \emph{Erd\H os Problem 13, two-summand formalization}, revision \code{8822f7ddef30}. \href{https://github.com/plby/lean-proofs/blob/8822f7ddef30fadbd92e1c6ab4ed897af356af5e/src/latest/ErdosProblems/Erdos13.lean}{Lean source}.
+\end{thebibliography}
+\end{document}

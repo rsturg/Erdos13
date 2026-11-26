@@ -1,0 +1,15 @@
+# From the repository root, the first command saves time by downloading prebuilt Mathlib files.
+#   lake exe cache get
+#   lake build '+FormalConjectures.ErdosProblems.«13»'
+#   lake env lean -j1 -DElab.async=false Erdos13.lean
+# The last command in Erdos13.lean prints the axioms of Erdos13Proof.general_solution.
+name = "erdos13"
+defaultTargets = ["Erdos13"]
+
+[[require]]
+name = "formal_conjectures"
+git = "https://github.com/google-deepmind/formal-conjectures.git"
+rev = "d15c47a642bebdff9ff0ffced02d8726cb7b7213"
+
+[[lean_lib]]
+name = "Erdos13"
